@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>셀라: 나만의 예배 노트</title>
+  <meta name="description" content="말씀을 듣고, 기록하고, 다시 꺼내 보세요.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://selah.studio-hevv.com/app/">
+  <meta name="theme-color" content="#F7F7F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Selah">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="셀라: 나만의 예배 노트">
+  <meta property="og:description" content="말씀을 듣고, 기록하고, 다시 꺼내 보세요.">
+  <meta property="og:url" content="https://selah.studio-hevv.com/app/">
+  <meta property="og:image" content="https://selah.studio-hevv.com/assets/og/selah-ko.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/icons/selah-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/icons/selah-apple-touch.png">
+  <script>(function(d){d.className+=' js';try{var t=localStorage.getItem('selah-theme');if(t==='dark'||t==='light')d.setAttribute('data-theme',t)}catch(e){}})(document.documentElement)</script>
+  <link rel="stylesheet" href="/assets/site.css?v=1">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
+  <script src="/assets/site.js?v=1" defer></script>
+</head>
+<body>
+  <main id="main" class="wrap gate">
+    <div class="gate-inner">
+      <svg class="mark" viewBox="0 0 100 100" stroke-width="8" aria-hidden="true"><path pathLength="100" d="M0 50H100"/><path pathLength="100" d="M25 6.7 75 93.3"/><path pathLength="100" d="M75 6.7 25 93.3"/></svg>
+      <h1 data-i18n="app_title">셀라: 나만의 예배 노트</h1>
+      <p class="lead" data-i18n="app_lead">말씀을 듣고, 기록하고, 다시 꺼내 보세요.</p>
+      <div class="stores">
+        <a class="btn btn-lg" id="ios" data-store="ios" href="https://apps.apple.com/app/apple-store/id6779875313?pt=128948450&amp;ct=share-note-image&amp;mt=8"><span data-i18n="store_ios">App Store에서 받기</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5"/></svg></a>
+        <a class="btn btn-lg" id="android" data-store="play" href="https://play.google.com/store/apps/details?id=com.studio_hevv.selah&amp;referrer=utm_source%3Dshare%26utm_medium%3Dnote_image%26utm_campaign%3Dshare-note-image"><span data-i18n="store_play">Google Play에서 받기</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5"/></svg></a>
+      </div>
+      <a class="text-link" id="more" href="/" data-i18n="app_more">셀라 더 알아보기</a>
+    </div>
+  </main>
+  <script>
+    (function () {
+      // Shared note images link here. ?src=<campaign> (letters, digits, '-', up to 30) replaces the
+      // default campaign so later share surfaces are counted separately.
+      var campaign = 'share-note-image';
+      var src = new URLSearchParams(location.search).get('src');
+      if (src && /^[a-z0-9-]{1,30}$/i.test(src)) campaign = 'share-' + src.toLowerCase();
+      document.getElementById('ios').href =
+        'https://apps.apple.com/app/apple-store/id6779875313?pt=128948450&ct=' + campaign + '&mt=8';
+      document.getElementById('android').href =
+        'https://play.google.com/store/apps/details?id=com.studio_hevv.selah&referrer=' +
+        encodeURIComponent('utm_source=share&utm_medium=note_image&utm_campaign=' + campaign);
+
+      var copy = {"en": {"app_title": "Selah: Your Worship Notes", "app_lead": "Hear the Word, write it down, and come back to it.", "store_ios": "Download on the App Store", "store_play": "Get it on Google Play", "app_more": "Learn more about Selah", "home": "/en/"}, "es": {"app_title": "Selah: Tus notas de culto", "app_lead": "Escucha la Palabra, anótala y vuelve a ella.", "store_ios": "Descargar en App Store", "store_play": "Descargar en Google Play", "app_more": "Más sobre Selah", "home": "/es/"}, "pt": {"app_title": "Selah: Suas anotações de culto", "app_lead": "Ouça a Palavra, anote e volte a ela.", "store_ios": "Baixar na App Store", "store_play": "Baixar no Google Play", "app_more": "Saiba mais sobre o Selah", "home": "/pt-br/"}};
+      var lang = (navigator.language || 'ko').toLowerCase().slice(0, 2);
+      var t = copy[lang];
+      if (t) {
+        document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+        document.title = t.app_title;
+        document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t[el.getAttribute('data-i18n')]; });
+        document.getElementById('more').href = t.home;
+      }
+    })();
+  </script>
+</body>
+</html>

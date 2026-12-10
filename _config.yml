@@ -1,0 +1,6 @@
+# GitHub Pages publishes the repository root. Sources and tools are not site content.
+exclude:
+  - tools
+  - content
+  - tests
+  - README.md
