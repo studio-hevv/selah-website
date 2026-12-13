@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from locales import LOCALES, DOCS  # noqa: E402
+import build_word_card  # noqa: E402
 
 ORIGIN = 'https://selah.studio-hevv.com'
 STUDIO = 'https://studio-hevv.com/'
@@ -656,6 +657,7 @@ def main():
             doc_page(locale, doc)
     app_page()
     not_found()
+    build_word_card.write_pages()  # 2027 Word Card (SEL-1340); kept out of the sitemap like /app/
     sitemap()
     print(f'built {len(PAGES)} pages')
 

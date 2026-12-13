@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+  <title>Get Your 2027 Word Card · Selah</title>
+  <meta name="description" content="Enter your name and get a verse to hold on to through 2027." />
+  <link rel="canonical" href="https://selah.studio-hevv.com/en/word-card/" />
+  <link rel="alternate" hreflang="ko" href="https://selah.studio-hevv.com/word-card/" />
+  <link rel="alternate" hreflang="en" href="https://selah.studio-hevv.com/en/word-card/" />
+  <link rel="alternate" hreflang="es" href="https://selah.studio-hevv.com/es/word-card/" />
+  <link rel="alternate" hreflang="pt-BR" href="https://selah.studio-hevv.com/pt-br/word-card/" />
+  <link rel="alternate" hreflang="x-default" href="https://selah.studio-hevv.com/word-card/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/selah-32.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/selah-apple-touch.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Selah" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="Get Your 2027 Word Card · Selah" />
+  <meta property="og:description" content="Enter your name and get a verse to hold on to through 2027." />
+  <meta property="og:url" content="https://selah.studio-hevv.com/en/word-card/" />
+  <meta property="og:image" content="https://selah.studio-hevv.com/assets/og/word-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Get Your 2027 Word Card · Selah" />
+  <meta name="twitter:description" content="Enter your name and get a verse to hold on to through 2027." />
+  <meta name="twitter:image" content="https://selah.studio-hevv.com/assets/og/word-card.png" />
+  <script>(function(d){try{var t=localStorage.getItem('selah-theme');if(t==='dark'||t==='light')d.setAttribute('data-theme',t)}catch(e){}})(document.documentElement)</script>
+  <link rel="stylesheet" href="/assets/word-card/word-card.css?v=20261214a" />
+</head>
+<body>
+  <div class="app" id="app" data-view="receive">
+    <header class="brand"><svg class="mark" viewBox="-10 -10 20 20" aria-hidden="true"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M-8 0H8"/><path d="M-4.6 -8.06L4.6 8.06"/><path d="M4.6 -8.06L-4.6 8.06"/></g></svg><span>Selah</span></header>
+
+    <main class="phone" id="phone">
+      <p class="card-title" id="cardTitle" aria-live="polite"></p>
+      <div class="stage" id="stage" role="img" aria-label="Selah mark">
+        <canvas id="cv" aria-hidden="true"></canvas>
+      </div>
+
+      <section class="intro" id="intro">
+        <h1 class="name-title"><span></span><input id="name" type="text" inputmode="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="10" placeholder="Name" aria-label="Name" /><span>&#x27;s 2027 Word Card</span></h1>
+        <p class="intro-text">Enter your name and get a verse to hold on to through 2027.</p>
+        <p class="name-hint" id="nameHint" role="alert" hidden>Use 2 to 10 characters for your name.</p>
+        <div class="bottom">
+          <button class="btn primary" id="receive" type="button">Get a Verse</button>
+        </div>
+      </section>
+
+      <section class="result" id="result" hidden>
+        <div class="readout" id="readout" aria-hidden="true"><span id="rb"></span><span id="rc"></span><span id="rcol"></span><span id="rv"></span><span class="measure" id="rm"></span></div>
+        <h2 class="sr-only" id="refText"></h2>
+        <p class="verse" id="verse"></p>
+        <div class="bottom" id="actions">
+          <div class="pair">
+            <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>Save</span></button>
+            <button class="btn ghost" id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg><span>Share</span></button>
+          </div>
+          <button class="btn primary" id="keep" type="button">Keep This Verse All Year</button>
+          
+        </div>
+      </section>
+    </main>
+
+
+    <footer class="langs" aria-label="Language"><a href="/word-card/" data-lang="ko" hreflang="ko">한국어</a> · <a href="/en/word-card/" data-lang="en" hreflang="en" aria-current="page">English</a> · <a href="/es/word-card/" data-lang="es" hreflang="es">Español</a> · <a href="/pt-br/word-card/" data-lang="pt-br" hreflang="pt-BR">Português</a></footer>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <div class="app-row">
+      <img src="/assets/icons/selah-256.png" width="52" height="52" alt="" />
+      <div><b>Selah</b><small>Sermon &amp; Church Notes</small></div>
+      <button class="close" id="sheetClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <h2 id="sheetTitle">Keep this verse all year<br />in Selah, your own sermon notes</h2>
+    <div class="home-preview">
+      <small>Selah Home</small>
+      <div class="home-card"><div><small id="homeLabel"></small><p id="homeVerse"></p></div><canvas id="homeMark" aria-hidden="true"></canvas></div>
+    </div>
+    <p class="sheet-intro">Selah is a church notes app for writing down the messages you hear.</p>
+    <ul class="features"><li><b>Word Card</b><span>your verse on your home screen all year</span></li><li><b>Church notes</b><span>write down every sermon, week by week</span></li><li><b>Bible passages</b><span>open them right beside your notes</span></li><li><b>Commitment widget</b><span>your commitment on your home screen</span></li></ul>
+    <p class="pc-note" id="pcNote" hidden>Get Selah on your phone to keep this verse</p>
+    <div class="stores">
+      <a class="btn primary" id="storeIos" href="https://apps.apple.com/app/apple-store/id6779875313?pt=128948450&amp;ct=wordcard-2027&amp;mt=8">Get It Free on the App Store</a>
+      <a class="btn primary" id="storeAndroid" href="https://play.google.com/store/apps/details?id=com.studio_hevv.selah&amp;referrer=utm_source%3Dweb%26utm_medium%3Dword_card%26utm_campaign%3Dwordcard-2027">Get It Free on Google Play</a>
+    </div>
+    <div class="store-qr" id="storeQr" hidden>
+      <img src="/assets/word-card/store-qr.svg" width="88" height="88" alt="QR: https://selah.studio-hevv.com/app/?src=wordcard-2027" />
+      <p>Scan the QR code with your phone&#x27;s camera to open the store.</p>
+    </div>
+  </section>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
+    <img id="overlayImg" alt="2027 Word Card image" />
+    <p>Press and hold the image to save it.</p>
+    <div class="overlay-actions">
+      <a class="btn ghost" id="overlayDownload" download="selah-word-card-2027.png">Download Image</a>
+      <button class="btn primary" id="overlayClose" type="button">Close</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script id="config" type="application/json">{"lang": "en", "year": "2027", "url": "https://selah.studio-hevv.com/en/word-card/", "data": "/assets/word-card/data/en.json?v=20261214a", "attribution": "", "copy": {"page_title": "Get Your 2027 Word Card · Selah", "og_title": "Get Your 2027 Word Card · Selah", "description": "Enter your name and get a verse to hold on to through 2027.", "title_before": "", "title_after": "'s 2027 Word Card", "name_placeholder": "Name", "intro": "Enter your name and get a verse to hold on to through 2027.", "receive": "Get a Verse", "card_title_name": "{name}'s 2027 Word Card", "card_title": "2027 Word Card", "save": "Save", "share": "Share", "keep": "Keep This Verse All Year", "sheet_app_name": "Selah", "sheet_app_subtitle": "Sermon & Church Notes", "sheet_headline": ["Keep this verse all year", "in Selah, your own sermon notes"], "sheet_home_label": "Selah Home", "sheet_intro": "Selah is a church notes app for writing down the messages you hear.", "features": [["Word Card", "your verse on your home screen all year"], ["Church notes", "write down every sermon, week by week"], ["Bible passages", "open them right beside your notes"], ["Commitment widget", "your commitment on your home screen"]], "store_ios": "Get It Free on the App Store", "store_android": "Get It Free on Google Play", "close": "Close", "store_qr": "Scan the QR code with your phone's camera to open the store.", "pc_note": "Get Selah on your phone to keep this verse", "share_text": "Here's my 2027 Word Card from Selah.", "copied": "Link copied", "save_hint": "Press and hold the image to save it.", "download": "Download Image", "name_hint": "Use 2 to 10 characters for your name.", "image_alt": "2027 Word Card image", "stage_label": "Selah mark"}}</script>
+  <script src="/assets/word-card/word-card.js?v=20261214a" defer></script>
+</body>
+</html>
