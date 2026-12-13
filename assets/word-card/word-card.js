@@ -166,10 +166,23 @@
   var SPEED = 0.65, T0 = 1.4, END = 6.4, SPLIT = 0.9, HOLD = 0.15;
   var END_EFF = END + SPLIT + HOLD;
 
+  var stageSize = '';
   function sizeStage() {
     var r = stage.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var key = Math.round(r.width) + 'x' + Math.round(r.height) + '@' + (window.devicePixelRatio || 1);
+    if (key === stageSize && ctx) return true;
+    stageSize = key;
     ctx = setupCanvas(cv, r.width, r.height, W, H);
+    return true;
   }
+  // re-fit the canvas whenever the stage box changes (layout switch, scrollbar, fonts), not only on window resize
+  function onStageResize() {
+    if (!sizeStage()) return;
+    if (S) { layoutReadout(); if (phase === 'done') readout(99, 99); }
+    if (REDUCE) start();
+  }
+  if (window.ResizeObserver) new ResizeObserver(onStageResize).observe(stage);
 
   // timeline of the app's reveal (F-word-card-reveal-motion), t in base units
   function frame(t, tt) {
@@ -190,6 +203,7 @@
       if (m < 1) { for (var j = 0; j < 3; j++) L[j] = lerp(LCROSS[j], L[j], m); asym = [1, lerp(0.42, 1, m), lerp(0.42, 1, m)]; }
       else asym = ASYM_ONE;
     }
+    if (!ctx && !sizeStage()) return;
     ctx.clearRect(0, 0, W, H);
     var opts = {};
     if (t0 < T0 && !REVEAL_ON) opts.fade = t0 / T0;
@@ -215,7 +229,10 @@
     rm.textContent = ':'; var wCol = rm.offsetWidth;
     // centred on phones; left-aligned in the desktop two-column layout
     var left0 = getComputedStyle(readoutEl).textAlign === 'left' ? 0 : (cw - (wL + gap + wR)) / 2, ax = left0 + wL + gap / 2;
-    rb.style.right = (cw - ax + gap / 2) + 'px';
+    // left-aligned: the spinning book name starts at the column edge (it settles before the numbers appear);
+    // centred: it ends at the anchor so the finished reference is centred
+    if (left0 === 0) { rb.style.left = '0px'; rb.style.right = 'auto'; }
+    else { rb.style.left = 'auto'; rb.style.right = (cw - ax + gap / 2) + 'px'; }
     rc.style.left = (ax + gap / 2) + 'px';
     rcol.style.left = (ax + gap / 2 + wCh) + 'px';
     rv.style.left = (ax + gap / 2 + wCh + wCol) + 'px';
@@ -519,11 +536,7 @@
       if (!$('overlay').hidden) $('overlay').hidden = true;
       else if (!$('sheet').hidden) closeSheet();
     });
-    window.addEventListener('resize', function () {
-      sizeStage();
-      if (S) { layoutReadout(); if (phase === 'done') readout(99, 99); }
-      if (REDUCE) start();
-    });
+    window.addEventListener('resize', onStageResize);
     if (reduceMQ && reduceMQ.addEventListener) reduceMQ.addEventListener('change', function (e) { REDUCE = e.matches; start(); });
 
     fetch(CFG.data).then(function (r) { return r.json(); }).then(function (d) {

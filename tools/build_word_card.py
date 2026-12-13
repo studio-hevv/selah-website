@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261214c'
+ASSET_VERSION = '20261214f'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)

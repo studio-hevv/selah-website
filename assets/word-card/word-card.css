@@ -126,10 +126,14 @@ button, input { font: inherit; color: inherit; }
   .app { max-width: 1200px; padding: 0 56px; position: relative; }
   .brand { height: 72px; }
   .langs { position: absolute; top: 0; right: 56px; height: 72px; align-items: center; padding: 0; }
-  .phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto;
-    grid-template-areas: "stage title" "stage body"; column-gap: 72px; align-content: center; padding-bottom: 48px; }
-  .stage { grid-area: stage; align-self: center; justify-self: center; margin: 0; width: auto; height: min(calc(100svh - 160px), 720px); max-width: 100%; }
-  .card-title { grid-area: title; align-self: end; margin: 0 0 12px; text-align: left; font-size: 15px; }
+  .phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: "stage ." "stage title" "stage body" "stage ."; column-gap: 72px; align-content: center; padding-bottom: 48px; }
+  /* explicit width (aspect-ratio gives the height): a width:auto box whose only content is absolutely
+     positioned shrinks to 0 in some engines, which hid the canvas */
+  .stage { grid-area: stage; align-self: center; justify-self: center; margin: 0; height: auto;
+    width: min(100%, calc((100vh - 160px) * 360 / 380), 682px);
+    width: min(100%, calc((100svh - 160px) * 360 / 380), 682px); }
+  .card-title { grid-area: title; margin: 0 0 12px; text-align: left; font-size: 15px; }
   .intro, .result { grid-area: body; align-self: start; flex: none; max-width: 520px; }
   .name-title { margin: 0; text-align: left; font-size: 32px; line-height: 1.4; }
   .name-title input { margin-left: 0; }
