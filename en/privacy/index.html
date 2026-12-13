@@ -51,7 +51,7 @@
         <a class="doc-kicker" href="/en/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>Selah home</a>
         <!-- content/en/privacy.html -->
           <h1>Privacy Policy</h1>
-          <p class="updated">Effective date: December 3, 2026</p>
+          <p class="updated">Effective date: December 13, 2026</p>
 
           <p>This Privacy Policy explains what information is processed when you use the Selah worship notes app (the "App"). Your privacy is our top priority.</p>
 
@@ -95,6 +95,15 @@
             <li>App launch, purchase (product and amount) and saved-note count events, and device identifiers for measuring ad performance (device identifiers on iOS: only if you allow tracking under ATT / Android: according to your advertising ID settings) — Meta, and Google if we link Google Ads</li>
           </ul>
 
+          <h3>If you answer a survey (optional)</h3>
+          <p>This applies only if you open a survey from the App's home screen and answer it. Surveys are collected on a survey page run by Tally BV; the App itself does not receive or store your answers.</p>
+          <ul>
+            <li>Survey answers: multiple-choice answers, likelihood-to-recommend score, and free-text answers. The first screen of the survey asks you not to enter personal information such as your name or contact details.</li>
+            <li>Values added to the survey link: subscription status (free, monthly, yearly, lifetime), note count range (0, 1–2, 3–10, 11 or more), operating system, App version. Used to look at answers by type of user.</li>
+            <li>IP address and browser information when you open the survey page: used by Tally to prevent bots (Cloudflare Turnstile).</li>
+          </ul>
+          <p>Your email address, account ID, subscription account ID, Firebase app instance ID, device identifiers and note content are not added to the survey link.</p>
+
           <h2 id="section-2">2. Where information is stored</h2>
           <table>
             <tr><th>Item</th><th>Storage location</th></tr>
@@ -124,6 +133,7 @@
             <li>Analyzing usage patterns to improve App features (Firebase Analytics)</li>
             <li>Analyzing the causes of crashes and errors (Firebase Crashlytics)</li>
             <li>Measuring ad effectiveness (iOS: only if you allow tracking under ATT / Android: according to your advertising ID settings; Meta, and Google if we link Google Ads)</li>
+            <li>Improving the service and understanding users' opinions (survey answers, optional)</li>
           </ul>
 
           <h2 id="section-4">4. Third-party services</h2>
@@ -185,13 +195,19 @@
               <td>Ad performance measurement if we link it (iOS and Android; on iOS only if you allow tracking under ATT)</td>
               <td><a href="https://policies.google.com/privacy?hl=en" target="_blank">policies.google.com/privacy</a></td>
             </tr>
+            <tr>
+              <td>Tally (optional surveys)</td>
+              <td>Collecting and storing survey answers</td>
+              <td><a href="https://tally.so/help/privacy-policy" target="_blank">tally.so/help/privacy-policy</a></td>
+            </tr>
           </table>
 
           <h3>Outsourced processing</h3>
           <table>
             <tr><th>Processor</th><th>Outsourced work</th></tr>
-            <tr><td>Google LLC (Firebase)</td><td>Selah Cloud sign-in (Firebase Authentication), note storage (Cloud Firestore), running server functions (Cloud Functions), notifying other devices (Firebase Cloud Messaging), keeping access logs (Cloud Logging)</td></tr>
+            <tr><td>Google LLC (Firebase · Google Drive)</td><td>Selah Cloud sign-in (Firebase Authentication), note storage (Cloud Firestore), running server functions (Cloud Functions), notifying other devices (Firebase Cloud Messaging), keeping access logs (Cloud Logging), storing copies of survey answers (Google Drive)</td></tr>
             <tr><td>RevenueCat, Inc.</td><td>Checking subscription status (subscription account ID and purchase history) — an existing item in this policy</td></tr>
+            <tr><td>Tally BV (Belgium)</td><td>Collecting and storing survey answers</td></tr>
           </table>
           <p>Apple (Sign in with Apple) and Google (Google Sign-In) are sign-in methods you choose, and with your consent they send your email and user identifier to Studio HEVV.</p>
 
@@ -220,6 +236,15 @@
           </table>
           </div>
           <p><strong>How to refuse, and what happens</strong>: If you don't turn on Selah Cloud, the transfers above don't happen. If you have already turned it on, you can sign out of Selah Cloud so that nothing more is sent. The notes on your device stay, and the data stored on the server also stays. To delete the server data too, use "Delete Account &amp; Data" in the App's settings. This deletion also deletes the notes on this device, so to keep your notes, first save a file with "Export Notes". Either way, you can no longer use Selah Cloud sync.</p>
+          <p>If you answer a survey, your survey answers are processed and stored abroad as shown below.</p>
+          <div class="table-wrap">
+          <table>
+            <tr><th>Recipient (contact)</th><th>Country</th><th>Information</th><th>Purpose</th><th>Retention</th><th>When and how</th></tr>
+            <tr><td>Tally BV (hello@tally.so)</td><td>Belgium (EU; answers are stored here). Subprocessors for bot prevention and operations (such as Cloudflare): United States and other countries</td><td>Survey answers (multiple-choice, likelihood-to-recommend score, free text), values added to the survey link (subscription status, note count range, operating system, App version), IP address and browser information when you open the survey page</td><td>Running surveys, preventing bots</td><td>Deleted 3 months after the survey ends (permanently deleted from Tally's backups within 90 days after that). IP address and browser information: 90 days</td><td>Sent over HTTPS when you open the survey page (IP address and browser information) and when you submit the survey</td></tr>
+            <tr><td>Google LLC: Google Drive (googlekrsupport@google.com)</td><td>United States and other countries where Google has data centers</td><td>Copies of survey answers with content that could identify a person, such as names or contact details, removed</td><td>Improving the service and understanding users' opinions</td><td>Kept for 2 years, then deleted</td><td>After the survey ends, Studio HEVV exports the answers from Tally and saves them over HTTPS</td></tr>
+          </table>
+          </div>
+          <p><strong>How to refuse, and what happens</strong>: If you don't open a survey, the transfers above don't happen. If you open a survey but don't submit it, your answers are not sent. You can use every feature of the App without answering surveys.</p>
 
           <h2 id="section-5">5. Ad tracking</h2>
           <p>The App includes the Meta SDK for measuring ad performance, so while you use the App, Meta Platforms, Inc. (United States) collects the information below directly and processes it under <a href="https://www.facebook.com/privacy/policy/" target="_blank">Meta's privacy policy</a>. If we link Google Ads, Google LLC (United States) also receives information for the same purpose through Firebase Analytics and processes it under <a href="https://policies.google.com/privacy" target="_blank">Google's privacy policy</a>.</p>
@@ -256,6 +281,7 @@
             <li>To delete the sync file in Google Drive outside the App, on a computer go to <a href="https://drive.google.com" target="_blank">drive.google.com</a> → Settings → Manage apps, open this App's Options and choose Delete hidden app data.</li>
             <li>The subscription account ID file is not removed when you delete your account and data in the App or turn off Google Drive sync; it is used to keep your subscription when you connect again. To remove it, delete the App's hidden app data under Manage apps at drive.google.com. This also deletes the note sync files in the same folder, and if any device still has Google Drive sync turned on, a new subscription account ID is created at its next sync. The subscription account ID and purchase history sent to RevenueCat follow RevenueCat's retention policy.</li>
             <li>Data sent to third-party services such as Firebase and RevenueCat follows each service's retention policy.</li>
+            <li>Survey answers: answers stored in Tally are deleted 3 months after the survey ends and permanently deleted from Tally's backups within 90 days after that. The IP address and browser information Tally receives for bot prevention when you open the survey page is kept for 90 days under Tally's privacy policy. When a survey ends, Studio HEVV exports the answers, removes content that could identify a person, such as names or contact details, and keeps that copy in Google Drive (Studio HEVV's account) for 2 years, then deletes it.</li>
           </ul>
 
           <h3>Selah Cloud</h3>
@@ -281,6 +307,7 @@
             <li>Sign out of Selah Cloud (App Settings → Sync → Sign out, or choose This Device Only as the storage location)</li>
             <li>Delete the sync file stored in Google Drive (App Settings → Delete Account &amp; Data, or Delete hidden app data in Manage apps on drive.google.com; see section 6)</li>
             <li>Opt out of ad tracking (iOS: Settings → Privacy &amp; Security → Tracking / Android: reset your advertising ID or turn off personalization under Ads in your device settings)</li>
+            <li>Request deletion of survey answers: survey answers are collected without account information, so it is hard to find and delete an individual answer. If you included personal information in an answer, let us know at <a href="mailto:contact@studio-hevv.com">contact@studio-hevv.com</a> and we will check and delete it.</li>
           </ul>
 
           <h3>Selah Cloud</h3>
