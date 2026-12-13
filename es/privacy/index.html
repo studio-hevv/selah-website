@@ -51,7 +51,7 @@
         <a class="doc-kicker" href="/es/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>Inicio de Selah</a>
         <!-- content/es/privacy.html -->
           <h1>Política de privacidad</h1>
-          <p class="updated">Fecha de entrada en vigor: 3 de diciembre de 2026</p>
+          <p class="updated">Fecha de entrada en vigor: 13 de diciembre de 2026</p>
 
           <p>Esta política de privacidad explica qué información se procesa cuando usas la app de notas de culto Selah (la "App"). Tu privacidad es nuestra prioridad.</p>
 
@@ -95,6 +95,15 @@
             <li>Eventos de apertura de la App, compra (producto e importe) y número de notas guardadas, e identificadores del dispositivo para medir el rendimiento de los anuncios (identificadores en iOS: solo si lo permites en ATT / Android: según la configuración del ID de publicidad) — Meta, y Google si vinculamos Google Ads</li>
           </ul>
 
+          <h3>Si respondes una encuesta (opcional)</h3>
+          <p>Solo se aplica si abres una encuesta desde la pantalla de inicio de la App y la respondes. Las encuestas se recogen en una página de encuestas que gestiona Tally BV; la App no recibe ni guarda tus respuestas.</p>
+          <ul>
+            <li>Respuestas de la encuesta: respuestas de opción múltiple, puntuación de probabilidad de recomendación y respuestas de texto libre. La primera pantalla de la encuesta te pide que no escribas información personal como tu nombre o tus datos de contacto.</li>
+            <li>Valores que se añaden al enlace de la encuesta: estado de la suscripción (gratis, mensual, anual, de por vida), rango de número de notas (0, 1–2, 3–10, 11 o más), sistema operativo y versión de la App. Se usan para ver las respuestas por tipo de usuario.</li>
+            <li>Dirección IP e información del navegador al abrir la página de la encuesta: Tally las usa para evitar bots (Cloudflare Turnstile).</li>
+          </ul>
+          <p>Tu dirección de correo electrónico, ID de cuenta, ID de cuenta de suscripción, ID de instancia de la app de Firebase, identificadores del dispositivo y el contenido de tus notas no se añaden al enlace de la encuesta.</p>
+
           <h2 id="section-2">2. Dónde se guarda la información</h2>
           <table>
             <tr><th>Elemento</th><th>Ubicación</th></tr>
@@ -124,6 +133,7 @@
             <li>Analizar patrones de uso para mejorar las funciones de la App (Firebase Analytics)</li>
             <li>Analizar las causas de fallas y errores de la App (Firebase Crashlytics)</li>
             <li>Medir la eficacia de los anuncios (iOS: solo si lo permites en ATT / Android: según la configuración del ID de publicidad; Meta, y Google si vinculamos Google Ads)</li>
+            <li>Mejorar el servicio y conocer la opinión de los usuarios (respuestas a encuestas, opcional)</li>
           </ul>
 
           <h2 id="section-4">4. Servicios de terceros</h2>
@@ -185,13 +195,19 @@
               <td>Medición del rendimiento de los anuncios, si lo vinculamos (iOS y Android; en iOS, solo si lo permites en ATT)</td>
               <td><a href="https://policies.google.com/privacy?hl=es-419" target="_blank">policies.google.com/privacy</a></td>
             </tr>
+            <tr>
+              <td>Tally (encuestas opcionales)</td>
+              <td>Recogida y almacenamiento de respuestas a encuestas</td>
+              <td><a href="https://tally.so/help/privacy-policy" target="_blank">tally.so/help/privacy-policy</a></td>
+            </tr>
           </table>
 
           <h3>Encargo del tratamiento</h3>
           <table>
             <tr><th>Encargado</th><th>Tarea encargada</th></tr>
-            <tr><td>Google LLC (Firebase)</td><td>Inicio de sesión en Selah Cloud (Firebase Authentication), almacenamiento de notas (Cloud Firestore), ejecución de funciones del servidor (Cloud Functions), avisos a otros dispositivos (Firebase Cloud Messaging), conservación de registros de acceso (Cloud Logging)</td></tr>
+            <tr><td>Google LLC (Firebase · Google Drive)</td><td>Inicio de sesión en Selah Cloud (Firebase Authentication), almacenamiento de notas (Cloud Firestore), ejecución de funciones del servidor (Cloud Functions), avisos a otros dispositivos (Firebase Cloud Messaging), conservación de registros de acceso (Cloud Logging), conservación de copias de respuestas a encuestas (Google Drive)</td></tr>
             <tr><td>RevenueCat, Inc.</td><td>Comprobación del estado de la suscripción (ID de cuenta de suscripción e historial de compras) — un punto que ya figuraba en esta política</td></tr>
+            <tr><td>Tally BV (Bélgica)</td><td>Recogida y almacenamiento de respuestas a encuestas</td></tr>
           </table>
           <p>Apple (Iniciar sesión con Apple) y Google (Acceso con Google) son los métodos de inicio de sesión que tú eliges y, con tu consentimiento, envían tu correo electrónico y tu identificador de usuario a Studio HEVV.</p>
 
@@ -220,6 +236,15 @@
           </table>
           </div>
           <p><strong>Cómo oponerte y qué ocurre</strong>: Si no activas Selah Cloud, los envíos anteriores no ocurren. Si ya lo activaste, puedes cerrar sesión en Selah Cloud para que no se envíe nada más. En ese caso, las notas del dispositivo se conservan, y los datos guardados en el servidor también. Para eliminar también los datos del servidor, usa "Eliminar cuenta y datos" en la configuración de la App. Esta eliminación también borra las notas de este dispositivo, así que, para conservar tus notas, primero guarda un archivo con "Exportar notas". En cualquiera de los dos casos, ya no podrás usar la sincronización de Selah Cloud.</p>
+          <p>Si respondes una encuesta, tus respuestas se procesan y guardan en el extranjero como se indica a continuación.</p>
+          <div class="table-wrap">
+          <table>
+            <tr><th>Destinatario (contacto)</th><th>País</th><th>Información</th><th>Finalidad</th><th>Conservación</th><th>Momento y forma</th></tr>
+            <tr><td>Tally BV (hello@tally.so)</td><td>Bélgica (UE; aquí se guardan las respuestas). Los subencargados de prevención de bots y operaciones (como Cloudflare): Estados Unidos y otros países</td><td>Respuestas de la encuesta (opción múltiple, puntuación de probabilidad de recomendación, texto libre), valores añadidos al enlace de la encuesta (estado de la suscripción, rango de número de notas, sistema operativo, versión de la App), dirección IP e información del navegador al abrir la página de la encuesta</td><td>Gestionar encuestas, evitar bots</td><td>Se borran 3 meses después de que termine la encuesta (y se borran de forma permanente de las copias de seguridad de Tally en un plazo de 90 días después). La dirección IP y la información del navegador, 90 días</td><td>Se envía por HTTPS al abrir la página de la encuesta (dirección IP e información del navegador) y al enviar la encuesta</td></tr>
+            <tr><td>Google LLC: Google Drive (googlekrsupport@google.com)</td><td>Estados Unidos y otros países donde Google tiene centros de datos</td><td>Copias de las respuestas a encuestas, sin el contenido que permita identificar a una persona, como nombres o datos de contacto</td><td>Mejorar el servicio y conocer la opinión de los usuarios</td><td>Se conservan 2 años y después se borran</td><td>Cuando termina la encuesta, Studio HEVV exporta las respuestas desde Tally y las guarda por HTTPS</td></tr>
+          </table>
+          </div>
+          <p><strong>Cómo oponerte y qué ocurre</strong>: Si no abres una encuesta, los envíos anteriores no ocurren. Si abres una encuesta pero no la envías, tus respuestas no se envían. Puedes usar todas las funciones de la App sin responder encuestas.</p>
 
           <h2 id="section-5">5. Seguimiento publicitario</h2>
           <p>La App incluye el SDK de Meta para medir el rendimiento de los anuncios, así que, mientras usas la App, Meta Platforms, Inc. (Estados Unidos) recopila directamente la información siguiente y la trata conforme a la <a href="https://www.facebook.com/privacy/policy/" target="_blank">política de privacidad de Meta</a>. Si vinculamos Google Ads, Google LLC (Estados Unidos) también recibe información con la misma finalidad a través de Firebase Analytics y la trata conforme a la <a href="https://policies.google.com/privacy" target="_blank">política de privacidad de Google</a>.</p>
@@ -256,6 +281,7 @@
             <li>Para eliminar el archivo de sincronización de Google Drive fuera de la App, en una computadora ve a <a href="https://drive.google.com" target="_blank">drive.google.com</a> → Configuración → Administrar apps, abre las Opciones de esta App y elige borrar los datos ocultos de la app.</li>
             <li>El archivo del ID de cuenta de suscripción no se borra al eliminar tu cuenta y tus datos en la App ni al desactivar la sincronización con Google Drive; se usa para mantener tu suscripción cuando vuelvas a conectarte. Para borrarlo, borra los datos ocultos de la App en Administrar apps de drive.google.com. Esto también borra los archivos de sincronización de notas de la misma carpeta y, si algún dispositivo sigue con la sincronización con Google Drive activada, se creará un nuevo ID de cuenta de suscripción en su próxima sincronización. El ID de cuenta de suscripción y el historial de compras enviados a RevenueCat se rigen por la política de conservación de RevenueCat.</li>
             <li>Los datos enviados a servicios de terceros como Firebase y RevenueCat se rigen por la política de conservación de cada servicio.</li>
+            <li>Respuestas a encuestas: las respuestas guardadas en Tally se borran 3 meses después de que termine la encuesta y se borran de forma permanente de las copias de seguridad de Tally en un plazo de 90 días después. La dirección IP y la información del navegador que Tally recibe para evitar bots al abrir la página de la encuesta se conservan 90 días según la política de privacidad de Tally. Cuando termina una encuesta, Studio HEVV exporta las respuestas, quita el contenido que permita identificar a una persona, como nombres o datos de contacto, y conserva esa copia en Google Drive (cuenta de Studio HEVV) durante 2 años; después la borra.</li>
           </ul>
 
           <h3>Selah Cloud</h3>
@@ -281,6 +307,7 @@
             <li>Cerrar sesión en Selah Cloud (Configuración de la App → Sincronización → Cerrar sesión, o elegir Solo en este dispositivo como almacenamiento)</li>
             <li>Eliminar el archivo de sincronización guardado en Google Drive (Configuración de la App → Eliminar cuenta y datos, o borrar los datos ocultos de la app en Administrar apps de drive.google.com; consulta la sección 6)</li>
             <li>Rechazar el seguimiento publicitario (iOS: Configuración → Privacidad y seguridad → Rastreo / Android: restablecer el ID de publicidad o desactivar la personalización en la sección Anuncios de la configuración del dispositivo)</li>
+            <li>Solicitar que se borren respuestas a encuestas: las respuestas a encuestas se reciben sin información de la cuenta, por lo que es difícil encontrar y borrar una respuesta concreta. Si escribiste información personal en una respuesta, avísanos en <a href="mailto:contact@studio-hevv.com">contact@studio-hevv.com</a> y la revisaremos y la borraremos.</li>
           </ul>
 
           <h3>Selah Cloud</h3>
