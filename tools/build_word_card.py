@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261214a'
+ASSET_VERSION = '20261214c'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -45,7 +45,8 @@ OWN_NAME = {'ko': '한국어', 'en': 'English', 'es': 'Español', 'pt-br': 'Port
 ATTRIBUTION = {
     'ko': {
         'page': '성경전서 개역한글판 © 대한성서공회(1961)',
-        'image': '성경전서 개역한글판 © 대한성서공회(1961)',
+        # short form for the image (owner 2026-12-13); the page keeps the full form above
+        'image': '개역한글 © 대한성서공회',
     },
     'pt-br': {
         # BibleTranslation.BLIVRE.license, word for word.
@@ -55,8 +56,9 @@ ATTRIBUTION = {
                 'https://creativecommons.org/licenses/by/4.0/br/',
         # LICENSES.md allows the short name "BLIVRE" where space is short, always with the version date;
         # CC BY 4.0 §3.a.1.A.iv needs the licence URI, which the image travels without the page.
-        'image': 'Bíblia Livre (BLIVRE), Copyright © Diego Santos, Mario Sérgio, e Marco Teles - '
-                 'fevereiro de 2018 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/br/',
+        # Image: author, version date, licence name and URI (CC BY 4.0 §3.a.1), two lines at most.
+        'image': 'Bíblia Livre (BLIVRE) © Diego Santos, Mario Sérgio, e Marco Teles, fevereiro de 2018 · '
+                 'CC BY 4.0 https://creativecommons.org/licenses/by/4.0/br/',
     },
 }
 

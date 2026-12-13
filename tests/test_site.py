@@ -169,6 +169,17 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(len(rows['ko']), 541)
         self.assertTrue(all(r == rows['ko'] for r in rows.values()))
 
+    def test_word_card_test_reset_never_renders_on_the_public_site(self):
+        js = (ROOT / 'assets' / 'word-card' / 'word-card.js').read_text()
+        pattern = re.search(r'var LOCAL_HOST = /(.+)/;', js).group(1)
+        self.assertIn('if (isLocalPreview) {', js)
+        for host in ['localhost', '127.0.0.1', '192.168.0.12', '10.0.0.5']:
+            self.assertTrue(re.fullmatch(pattern, host), host)
+        for host in ['selah.studio-hevv.com', 'studio-hevv.com', 'localhost.evil.com', '192.168.0.1.example.com']:
+            self.assertFalse(re.fullmatch(pattern, host), host)
+        for path in WORD_CARD.values():
+            self.assertNotIn('test-again', Page(path).source)
+
     def test_custom_domain_is_declared(self):
         self.assertEqual((ROOT / 'CNAME').read_text().strip(), 'selah.studio-hevv.com')
 

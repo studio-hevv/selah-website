@@ -62,6 +62,12 @@
     return null;
   }
   function save(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e) {} }
+  function storedName() { try { return (JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || {}).name || ''; } catch (e) { return ''; } }
+
+  // [다시 받기 (테스트)] exists only on local preview hosts. It is never rendered on selah.studio-hevv.com
+  // (tests/test_site.py checks this pattern). It clears the received verse and keeps the name.
+  var LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})$/;
+  var isLocalPreview = LOCAL_HOST.test(location.hostname);
 
   // ---------- maths shared by every drawing (F-word-card-mark) ----------
   var W = 360, H = 380, CX = 180, CY = 185;
@@ -207,7 +213,8 @@
     rm.textContent = S.c + ':' + S.v; var wR = rm.offsetWidth;
     rm.textContent = String(S.c); var wCh = rm.offsetWidth;
     rm.textContent = ':'; var wCol = rm.offsetWidth;
-    var left0 = (cw - (wL + gap + wR)) / 2, ax = left0 + wL + gap / 2;
+    // centred on phones; left-aligned in the desktop two-column layout
+    var left0 = getComputedStyle(readoutEl).textAlign === 'left' ? 0 : (cw - (wL + gap + wR)) / 2, ax = left0 + wL + gap / 2;
     rb.style.right = (cw - ax + gap / 2) + 'px';
     rc.style.left = (ax + gap / 2) + 'px';
     rcol.style.left = (ax + gap / 2 + wCh) + 'px';
@@ -306,6 +313,28 @@
     showResult(true);
   }
 
+  function receiveAgain() {
+    var name = S ? S.name : '';
+    save({ name: name }); // no verse: load() ignores it, the name stays in the field
+    cancelAnimationFrame(raf);
+    REVEAL_ON = false; S = null;
+    resultEl.classList.remove('done'); resultEl.hidden = true; introEl.hidden = false;
+    app.dataset.view = 'receive';
+    $('cardTitle').textContent = '';
+    [rb, rc, rcol, rv].forEach(function (el) { el.textContent = ''; el.classList.remove('set'); });
+    verseEl.style.opacity = '0';
+    nameEl.value = name; sizeName();
+    phase = 'intro'; introStart = performance.now();
+    start();
+  }
+  if (isLocalPreview) {
+    var again = document.createElement('button');
+    again.type = 'button'; again.className = 'test-again';
+    again.textContent = { ko: '다시 받기 (테스트)', en: 'Get Again (test)', es: 'Recibir otra vez (prueba)', 'pt-br': 'Receber de novo (teste)' }[CFG.lang];
+    again.addEventListener('click', receiveAgain);
+    $('actions').appendChild(again);
+  }
+
   // ---------- saved image (9:16, dark, fixed sizes) ----------
   var POSTER = { blob: null, file: null, url: '' };
   var FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -340,22 +369,24 @@
     y += 38;
     for (var j = 0; j < lines.length; j++) { g.fillText(lines[j], W2 / 2, y); y += 26; }
     // bottom: required translation credit (one small line; shrinks to fit, wraps only as a last resort)
-    var attr = CFG.attribution, fy = H2 - 24;
-    if (attr) {
-      var size = 9;
-      g.font = '400 ' + size + 'px ' + FONT;
-      while (g.measureText(attr).width > W2 - 32 && size > 7) { size -= 0.25; g.font = '400 ' + size + 'px ' + FONT; }
-      var al = g.measureText(attr).width > W2 - 32 ? wrapWords(g, attr, W2 - 32) : [attr];
-      g.fillStyle = C.ink2; g.textAlign = 'center';
-      for (var a = 0; a < al.length; a++) g.fillText(al[a], W2 / 2, H2 - 14 - (al.length - 1 - a) * (size + 3));
-      fy = H2 - 14 - (al.length - 1) * (size + 3) - 22;
-    }
-    // bottom right: Selah mark + "Selah"
+    // bottom row, one baseline: required translation credit on the left (small, faint), "✳ Selah" on the right
+    // (owner 2026-12-13 "A로 가자"). The credit wraps to two lines at most and never reaches the Selah mark.
+    var fy = H2 - 24;
     g.font = '500 13px ' + FONT; g.textAlign = 'right'; g.fillStyle = C.ink2;
     g.fillText('Selah', W2 - 20, fy);
     var ww = g.measureText('Selah').width, mx = W2 - 20 - ww - 12, my = fy - 4.5, mm = 5.5;
     g.strokeStyle = C.ink2; g.lineWidth = 1.2; g.lineCap = 'round';
     DIRS_FINAL.forEach(function (d) { g.beginPath(); g.moveTo(mx - d[0] * mm, my - d[1] * mm); g.lineTo(mx + d[0] * mm, my + d[1] * mm); g.stroke(); });
+    var attr = CFG.attribution;
+    if (attr) {
+      var maxW = mx - mm - 16 - 20, size = 22 / K; // about 22px in the 1080-wide image
+      var lines2 = function () { g.font = '400 ' + size + 'px ' + FONT; return wrapWords(g, attr, maxW); };
+      var al = lines2();
+      while (al.length > 2 && size > 6) { size -= 0.25; al = lines2(); }
+      g.save(); g.globalAlpha = 0.45; g.fillStyle = C.ink; g.textAlign = 'left';
+      for (var a = 0; a < al.length; a++) g.fillText(al[a], 20, fy - (al.length - 1 - a) * (size + 3));
+      g.restore();
+    }
     return c;
   }
   function preparePoster() {
@@ -470,7 +501,7 @@
     });
     sizeStage();
     var stored = load();
-    if (stored) nameEl.value = stored.name || '';
+    nameEl.value = storedName();
     sizeName();
     nameEl.addEventListener('input', function () { sizeName(); $('nameHint').hidden = true; });
     nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); } });
@@ -490,7 +521,7 @@
     });
     window.addEventListener('resize', function () {
       sizeStage();
-      if (S) layoutReadout();
+      if (S) { layoutReadout(); if (phase === 'done') readout(99, 99); }
       if (REDUCE) start();
     });
     if (reduceMQ && reduceMQ.addEventListener) reduceMQ.addEventListener('change', function (e) { REDUCE = e.matches; start(); });

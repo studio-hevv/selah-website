@@ -49,7 +49,8 @@ button, input { font: inherit; color: inherit; }
 .readout span.set { color: var(--ink); }
 .readout .measure { visibility: hidden; left: 0; }
 .verse { margin: 10px auto 0; max-width: 270px; text-align: center; font-size: 15px; line-height: 1.75; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
-.attribution { margin: 6px 0 0; text-align: center; font-size: 11px; line-height: 1.5; color: var(--ink2); word-break: keep-all; overflow-wrap: anywhere; }
+.attribution { margin: 6px 0 0; text-align: center; font-size: 10px; line-height: 1.5; color: var(--ink); opacity: .45; word-break: keep-all; overflow-wrap: anywhere; }
+.test-again { justify-self: center; margin-top: 4px; padding: 6px 10px; background: none; border: 1px dashed var(--line); color: var(--ink2); font-size: 12px; cursor: pointer; }
 .result .bottom { opacity: 0; pointer-events: none; transition: opacity .5s ease; }
 .result.done .bottom { opacity: 1; pointer-events: auto; }
 
@@ -99,7 +100,7 @@ button, input { font: inherit; color: inherit; }
   .intro-text { font-size: 15px; }
   .readout { height: 38px; font-size: 26px; }
   .verse { max-width: 460px; font-size: 20px; line-height: 32px; margin-top: 14px; }
-  .attribution { font-size: 12px; }
+  .attribution { font-size: 11px; }
   .sheet { max-width: 500px; bottom: auto; top: 50%; border-radius: 16px; transform: translateY(-40%); opacity: 0; transition: transform .3s ease, opacity .3s ease; }
   .sheet.open { transform: translateY(-50%); opacity: 1; }
   .grab { display: none; }
@@ -117,4 +118,26 @@ button, input { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet, .scrim, .result .bottom, .readout span { transition: none; }
+}
+
+/* desktop (1024px and up): two columns. Left: the mark, sized to the window height, with its light.
+   Right: label, reference, verse, actions, credit. Owner 2026-12-13 "좀 더 PC 레이아웃이면 좋겠는딩". */
+@media (min-width: 1024px) {
+  .app { max-width: 1200px; padding: 0 56px; position: relative; }
+  .brand { height: 72px; }
+  .langs { position: absolute; top: 0; right: 56px; height: 72px; align-items: center; padding: 0; }
+  .phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto;
+    grid-template-areas: "stage title" "stage body"; column-gap: 72px; align-content: center; padding-bottom: 48px; }
+  .stage { grid-area: stage; align-self: center; justify-self: center; margin: 0; width: auto; height: min(calc(100svh - 160px), 720px); max-width: 100%; }
+  .card-title { grid-area: title; align-self: end; margin: 0 0 12px; text-align: left; font-size: 15px; }
+  .intro, .result { grid-area: body; align-self: start; flex: none; max-width: 520px; }
+  .name-title { margin: 0; text-align: left; font-size: 32px; line-height: 1.4; }
+  .name-title input { margin-left: 0; }
+  .intro-text { text-align: left; font-size: 17px; margin-top: 14px; }
+  .name-hint { text-align: left; }
+  .readout { height: 56px; font-size: 40px; margin-top: 0; text-align: left; }
+  .verse { margin: 18px 0 0; max-width: 520px; text-align: left; font-size: 24px; line-height: 38px; text-wrap: pretty; }
+  .bottom { margin-top: 40px; padding: 0; }
+  .attribution { text-align: left; margin-top: 14px; }
+  .sheet { max-width: 480px; }
 }
