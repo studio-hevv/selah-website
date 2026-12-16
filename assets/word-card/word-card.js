@@ -103,10 +103,13 @@
     }
     return s;
   }
-  function ambient(s, r, tt) {
+  // owner 2026-12-16 "빛퍼짐 애니메이션이 살짝 느린거같기도": 62 -> 90 base units/s (draft A)
+  var AMBIENT_SPEED = 90;
+  function ambient(s, r, tt, j) {
     if (s <= 0.05) return s;
-    var front = (tt * 62) % 240;
-    var p = Math.exp(-Math.pow((r - front) / 22, 2)) * (1 - front / 240);
+    var front = (tt * AMBIENT_SPEED) % 240;
+    var rr = r + (j || 0) * 14;   // per-dot offset: the light dissolves through the dots instead of a hard circle
+    var p = Math.exp(-Math.pow((rr - front) / 26, 2)) * (1 - front / 240);
     return Math.min(1, s * (1 + 0.55 * p) + 0.05 * p);
   }
   // fixed per-dot random so the cross fades in with stable staggering
@@ -123,7 +126,7 @@
         var s = density(dx, dy, L, dirs, asym);
         if (s < 0.05) continue;
         if (opts.fade !== undefined && opts.fade < 1) s *= clamp(opts.fade * 1.4 - hash(x, y) * 0.4);
-        if (opts.tt !== undefined) s = ambient(s, Math.hypot(dx, dy), opts.tt);
+        if (opts.tt !== undefined) s = ambient(s, Math.hypot(dx, dy), opts.tt, hash(x + 3.1, y + 7.7) - 0.5);
         if (s < 0.05) continue;
         var r = rmax * Math.pow(s, 0.75);
         if (r < 0.35) continue;
@@ -252,6 +255,65 @@
     verseEl.style.transform = 'translateY(' + (10 * (1 - e)).toFixed(1) + 'px)';
   }
 
+
+  // ---------- background field (desktop draft A) ----------
+  // A faint halftone field fills the window around the mark; the same light runs out through it to the edges.
+  var bgCv = null, bgCtx = null, bgKey = '';
+  var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : null;
+  function bgOn() { return !!(wideMQ && wideMQ.matches); }
+  function drawField(tt) {
+    if (!bgOn()) { if (bgCv) bgCv.style.display = 'none'; return; }
+    if (!bgCv) { bgCv = document.createElement('canvas'); bgCv.id = 'bgfield'; bgCv.setAttribute('aria-hidden', 'true'); document.body.insertBefore(bgCv, document.body.firstChild); }
+    bgCv.style.display = 'block';
+    var vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    var key = vw + 'x' + vh + '@' + dpr;
+    if (key !== bgKey) { bgKey = key; bgCv.width = Math.round(vw * dpr); bgCv.height = Math.round(vh * dpr); bgCtx = bgCv.getContext('2d'); bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    var g = bgCtx; g.clearRect(0, 0, vw, vh);
+    var sr = stage.getBoundingClientRect();
+    var cx = sr.left + sr.width * CX / W, cy = sr.top + sr.height * CY / H;
+    var hole = sr.width * 0.5;                       // keep the mark itself clean
+    var far = Math.max(Math.hypot(cx, cy), Math.hypot(vw - cx, cy), Math.hypot(cx, vh - cy), Math.hypot(vw - cx, vh - cy));
+    var R = Math.max(vw, vh) * 0.42;
+    // the field sits on the mark's own dot grid (every 2nd point), so its dots line up with the mark's and never fall between them
+    var MARK_ZOOM = bgOn() ? 1.32 : 1, k = sr.width / W * MARK_ZOOM;
+    var P = PITCH * 2 * k, rmax = PITCH * k * 0.3;
+    var ox = sr.left + sr.width / 2 + (PITCH / 2 - W / 2) * k, oy = sr.top + sr.height / 2 + (PITCH / 2 - H / 2) * k;
+    var x0 = ox - Math.ceil(ox / P) * P, y0 = oy - Math.ceil(oy / P) * P;
+    var period = far + 260;
+    // one pulse: the field's light starts when the mark's light starts and reaches the edges within the same cycle
+    // (owner 2026-12-16 "가운데 형상이 반짝일 때 배경 점들도 반짝이면")
+    var phase01 = tt === undefined ? -1 : ((tt * AMBIENT_SPEED) % 240) / 240;
+    // the field's light travels ~60% of the way to the far corner per pulse and fades out there, so it moves calmer
+    var front = phase01 < 0 ? -1 : phase01 * far * 0.6;
+    var textEl = document.querySelector('.intro:not([hidden]), .result:not([hidden])');
+    var tr = textEl ? textEl.getBoundingClientRect() : null;
+    var quietL = tr ? tr.left - 260 : vw, quietW = 520;   // long smooth fade, no visible edge
+    g.fillStyle = ink();
+    for (var y = y0; y < vh; y += P) {
+      for (var x = x0; x < vw; x += P) {
+        var dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
+        var s = 0.07 * Math.exp(-Math.pow(r / R, 2));
+        if (front >= 0) {
+          // grain: each dot meets the light a little early or late, so the wave reads as a shimmer, not a ring
+          var jr = r + (hash(x, y) - 0.5) * 90;
+          var w = Math.exp(-Math.pow((jr - front) / 120, 2)) * Math.pow(Math.max(0, 1 - phase01), 1.5);
+          // the light leans along the mark's arms (horizontal / diagonal), fainter between them
+          var ax = Math.abs(dx) / (r || 1), ay = Math.abs(dy) / (r || 1);
+          var lean = 0.45 + 0.55 * Math.max(Math.pow(ax, 6), Math.pow(Math.abs(0.5 * ax + 0.866 * ay), 6));
+          s = s + 0.15 * w * lean * Math.exp(-Math.pow(r / (R * 1.8), 2));
+        }
+        if (r < hole) s *= Math.pow(r / hole, 4);
+        if (x > quietL) { var q = Math.min(1, (x - quietL) / quietW); s *= 1 - q * q * (3 - 2 * q); }
+        if (s < 0.04) continue;
+        var rad = rmax * Math.pow(s, 0.75);
+        if (rad < 0.3) continue;
+        g.globalAlpha = Math.min(1, s * 3);
+        g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
   // ---------- loop ----------
   function loop(now) {
     var tt = now / 1000, t;
@@ -261,11 +323,12 @@
       if (t >= END_EFF - 0.05) finish();
     } else t = END_EFF;
     frame(t, tt);
+    drawField(tt);
     raf = requestAnimationFrame(loop);
   }
   function start() {
     cancelAnimationFrame(raf);
-    if (REDUCE) { frame(phase === 'intro' ? T0 : END_EFF, 0); return; }
+    if (REDUCE) { frame(phase === 'intro' ? T0 : END_EFF, 0); drawField(undefined); return; }
     raf = requestAnimationFrame(loop);
   }
 

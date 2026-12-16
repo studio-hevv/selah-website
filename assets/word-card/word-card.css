@@ -145,3 +145,11 @@ button, input { font: inherit; color: inherit; }
   .attribution { text-align: left; margin-top: 14px; }
   .sheet { max-width: 480px; }
 }
+/* draft A (owner 2026-12-16 "페이지가 심심해보인다"): window-wide faint halftone field behind the page, wider mark column */
+#bgfield { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+@media (min-width: 1024px) {
+  .app { z-index: 1; }
+  .phone { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .stage { width: min(100%, calc((100vh - 140px) * 360 / 380), 760px); width: min(100%, calc((100svh - 140px) * 360 / 380), 760px); }
+  .stage canvas { transform: scale(1.32); transform-origin: 50% 50%; }
+}
