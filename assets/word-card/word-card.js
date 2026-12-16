@@ -80,6 +80,14 @@
   var lerp = function (a, b, t) { return a + (b - a) * t; };
   var back = function (x) { if (x <= 0) return 0; if (x >= 1) return 1; var c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   var soft = function (x) { return 1 - Math.pow(1 - x, 1.5); };
+  // arm progress that follows the counter (soft) and, the moment the counter stops, overshoots a little and settles
+  var settle = function (t, a, z) {
+    var q = soft(ph(t, a, z));
+    // owner 2026-12-17 "팔 살짝 탁 걸리는거 조금 더 티나게": bigger overshoot and a tiny second bounce
+    if (t < z) return q * 0.94;
+    var d = (t - z) / 0.42; if (d >= 1) return 1;
+    return 0.94 + 0.06 * Math.min(1, d * 3) + 0.16 * Math.exp(-4.5 * d) * Math.sin(Math.PI * 2.2 * d);
+  };
   var lenOf = function (k, n) { return 54 + 132 * (n > 1 ? (k - 1) / (n - 1) : 0.5); };
 
   var S = null; // current verse: {b, c, v, cs, vs, text, name}
@@ -197,7 +205,9 @@
     if (!REVEAL_ON) {
       L = LCROSS; dirs = DIRS_CROSS; asym = ASYM_CROSS;
     } else {
-      var pb = back(ph(t, 1.6, 2.6)), pc = back(ph(t, 2.7, 3.5)), pv = back(ph(t, 3.6, 4.4));
+      // draft B (owner 2026-12-17 "책/장/절 바뀌는거랑 * 모양 바뀌는걸 … 알아채실까"): each arm grows on the same curve as
+      // its counter and comes to rest with a small "톡" exactly when that counter stops — no highlight, timing only
+      var pb = settle(t, 1.6, 2.6), pc = settle(t, 2.7, 3.5), pv = settle(t, 3.6, 4.4);
       L = [lerp(BASE, lenOf(S.b, 66), pb), lerp(BASE, lenOf(S.c, S.cs), pc), lerp(BASE, lenOf(S.v, S.vs), pv)];
       var kk = lerp(1, fitK(), ease(ph(t, 1.6, 4.4)));
       for (var i = 0; i < 3; i++) L[i] *= kk;
@@ -435,13 +445,34 @@
     if (cur) lines.push(cur);
     return lines;
   }
+  // the page's faint field on the mark's grid (every 3rd point), quiet around the mark and below the reference
+  function posterField(g, w, h, cx, cy, textTop, color) {
+    var P = PITCH * 3, R = 260, hole = 110;
+    g.fillStyle = color;
+    for (var y = PITCH / 2; y < h; y += P) {
+      for (var x = PITCH / 2; x < w; x += P) {
+        var r = Math.hypot(x - cx, y - cy);
+        var s = 0.10 * Math.exp(-Math.pow(r / R, 2));
+        if (r < hole) s *= Math.pow(r / hole, 4);
+        if (y > textTop) { var q = Math.min(1, (y - textTop) / 70); s *= 1 - q * q * (3 - 2 * q); }
+        if (y < 56) s *= Math.max(0, (y - 30) / 26);   // keep the title corner clean
+        if (s < 0.035) continue;
+        g.globalAlpha = Math.min(1, s * 5);
+        g.beginPath(); g.arc(x, y, PITCH * 0.42 * Math.pow(s, 0.75), 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
   function renderPoster() {
     var W2 = 360, H2 = 640, K = 3;
     var c = document.createElement('canvas'); c.width = W2 * K; c.height = H2 * K;
     var g = c.getContext('2d'); g.setTransform(K, 0, 0, K, 0, 0);
-    var C = { bg: '#1e1e1e', ink: '#f0f0f0', ink2: '#9a9a9a' };
+    // owner 2026-12-17: darker ground like the page, and the page's faint field so the image isn't empty
+    var C = { bg: '#111111', ink: '#f0f0f0', ink2: '#9a9a9a' };
     g.fillStyle = C.bg; g.fillRect(0, 0, W2, H2);
     var L = finalL(), pcy = 232;
+    var textTop = Math.min(470, pcy + reachOf(L) + 56) - 34;
+    posterField(g, W2, H2, W2 / 2, pcy, textTop, C.ink);
     drawDots(g, W2, H2, W2 / 2, pcy, L, DIRS_FINAL, ASYM_ONE, C.ink);
     g.textBaseline = 'alphabetic';
     // top left: "{name}님의 2027 말씀 카드"
@@ -555,7 +586,10 @@
     // phones: their store. Mac: App Store (same listing). Windows and other computers: the app can't be
     // installed there, so a note, both stores and a QR to the store link page (owner 2026-12-13).
     var otherPc = !isPhone && !isMac;
-    ios.hidden = isAndroid; and.hidden = isIOS || isMac;
+    // phones: only their store. Computers: both (owner 2026-12-17 "앱스토어뿐만 아니라 안드도"); on a Mac the App Store is
+    // recommended (the same listing installs on the Mac) and Google Play sits under it as a quieter button.
+    ios.hidden = isAndroid; and.hidden = isIOS;
+    and.classList.toggle('primary', !isMac); and.classList.toggle('ghost', isMac);
     $('pcNote').hidden = !otherPc; $('storeQr').hidden = !otherPc;
     lastFocus = document.activeElement;
     $('scrim').hidden = false; $('sheet').hidden = false;

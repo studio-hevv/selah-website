@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261216l'
+ASSET_VERSION = '20261217g'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -72,7 +72,7 @@ COPY = {
         'description': f'이름을 쓰고 {YEAR}년 한 해 동안 붙들 말씀을 받아요.',
         'title_before': '', 'title_after': f'님의 {YEAR}년 말씀 카드',
         'name_placeholder': '이름',
-        'intro': f'이름을 쓰고 {YEAR}년 한 해 동안 붙들 말씀을 받아요.',
+        'intro': '한 해 동안 붙들 주님의 말씀 한 구절을 받아 보세요',
         'receive': '말씀 받기',
         'card_title_name': f'{{name}}님의 {YEAR} 말씀 카드', 'card_title': f'{YEAR} 말씀 카드',
         'save': '저장', 'share': '공유', 'keep': '이 말씀 1년 동안 간직하기',
@@ -86,13 +86,14 @@ COPY = {
         'close': '닫기',  # agent
         'store_qr': '폰 카메라로 QR을 찍으면 스토어가 열려요.',  # agent (PC sheet)
         'pc_note': '폰에서 셀라를 받아 이 말씀을 간직해요',  # owner 2026-12-13 (Windows and other computers)
-        'share_text': f'셀라에서 받은 {YEAR}년 말씀 카드예요.',
+        'share_text': f'{YEAR}년 말씀 카드를 받았어요. 앱 설치 없이 나만의 한 해 말씀을 받아 보세요.',
         'copied': '링크를 복사했어요',  # agent
         'save_hint': '이미지를 길게 눌러 사진에 저장하세요.',  # agent
         'download': '이미지 내려받기',  # agent
         'name_hint': '이름은 2~10자로 써 주세요.',  # agent
         'image_alt': f'{YEAR} 말씀 카드 이미지',  # agent
         'stage_label': '셀라 마크',  # agent (aria)
+        'mark_note': '빛은 이 말씀의 책·장·절로 그려져요',
     },
     'en': {
         'page_title': f'Get Your {YEAR} Word Card · Selah',
@@ -100,7 +101,7 @@ COPY = {
         'description': f'Enter your name and get a verse to hold on to through {YEAR}.',
         'title_before': '', 'title_after': f"'s {YEAR} Word Card",
         'name_placeholder': 'Name',
-        'intro': f'Enter your name and get a verse to hold on to through {YEAR}.',
+        'intro': "Receive a verse of the Lord's word to hold on to all year",
         'receive': 'Get a Verse',
         'card_title_name': f"{{name}}'s {YEAR} Word Card", 'card_title': f'{YEAR} Word Card',
         'save': 'Save', 'share': 'Share', 'keep': 'Keep This Verse All Year',
@@ -116,13 +117,14 @@ COPY = {
         'close': 'Close',
         'store_qr': "Scan the QR code with your phone's camera to open the store.",
         'pc_note': 'Get Selah on your phone to keep this verse',
-        'share_text': f"Here's my {YEAR} Word Card from Selah.",
+        'share_text': f'I got my {YEAR} Word Card. Get yours too, no app needed.',
         'copied': 'Link copied',
         'save_hint': 'Press and hold the image to save it.',
         'download': 'Download Image',
         'name_hint': 'Use 2 to 10 characters for your name.',
         'image_alt': f'{YEAR} Word Card image',
         'stage_label': 'Selah mark',
+        'mark_note': "The light is drawn from this verse's book, chapter and verse",
     },
     'es': {
         'page_title': f'Recibe tu tarjeta de la Palabra para {YEAR} · Selah',
@@ -130,7 +132,7 @@ COPY = {
         'description': f'Escribe tu nombre y recibe un versículo al cual aferrarte durante {YEAR}.',
         'title_before': 'Tarjeta de la Palabra de ', 'title_after': f' para {YEAR}',
         'name_placeholder': 'Nombre',
-        'intro': f'Escribe tu nombre y recibe un versículo al cual aferrarte durante {YEAR}.',
+        'intro': 'Recibe un versículo de la Palabra del Señor para aferrarte a él todo el año',
         'receive': 'Recibir un versículo',
         'card_title_name': f'Tarjeta de la Palabra de {{name}} para {YEAR}',
         'card_title': f'Tarjeta de la Palabra para {YEAR}',
@@ -147,13 +149,14 @@ COPY = {
         'close': 'Cerrar',
         'store_qr': 'Escanea el código QR con la cámara de tu celular para abrir la tienda.',
         'pc_note': 'Descarga Selah en tu celular para guardar este versículo',
-        'share_text': f'Esta es mi tarjeta de la Palabra para {YEAR}, recibida en Selah.',
+        'share_text': f'Recibí mi Tarjeta de la Palabra para {YEAR}. Recibe la tuya sin instalar nada.',
         'copied': 'Enlace copiado',
         'save_hint': 'Mantén presionada la imagen para guardarla.',
         'download': 'Descargar imagen',
         'name_hint': 'Escribe un nombre de 2 a 10 caracteres.',
         'image_alt': f'Imagen de la tarjeta de la Palabra para {YEAR}',
         'stage_label': 'Marca de Selah',
+        'mark_note': 'La luz se dibuja con el libro, el capítulo y el versículo de este pasaje',
     },
     'pt-br': {
         'page_title': f'Receba seu cartão da Palavra para {YEAR} · Selah',
@@ -161,7 +164,7 @@ COPY = {
         'description': f'Escreva seu nome e receba um versículo para se apegar durante {YEAR}.',
         'title_before': 'Cartão da Palavra de ', 'title_after': f' para {YEAR}',
         'name_placeholder': 'Nome',
-        'intro': f'Escreva seu nome e receba um versículo para se apegar durante {YEAR}.',
+        'intro': 'Receba um versículo da Palavra do Senhor para guardar no coração o ano inteiro',
         'receive': 'Receber um versículo',
         'card_title_name': f'Cartão da Palavra de {{name}} para {YEAR}',
         'card_title': f'Cartão da Palavra para {YEAR}',
@@ -178,13 +181,14 @@ COPY = {
         'close': 'Fechar',
         'store_qr': 'Aponte a câmera do celular para o código QR para abrir a loja.',
         'pc_note': 'Baixe o Selah no celular para guardar este versículo',
-        'share_text': f'Este é o meu cartão da Palavra para {YEAR}, recebido no Selah.',
+        'share_text': f'Recebi meu Cartão da Palavra para {YEAR}. Receba o seu sem instalar nada.',
         'copied': 'Link copiado',
         'save_hint': 'Toque e segure a imagem para salvá-la.',
         'download': 'Baixar imagem',
         'name_hint': 'Use de 2 a 10 caracteres no nome.',
         'image_alt': f'Imagem do cartão da Palavra para {YEAR}',
         'stage_label': 'Marca do Selah',
+        'mark_note': 'A luz é desenhada a partir do livro, do capítulo e do versículo desta passagem',
     },
 }
 
@@ -336,6 +340,7 @@ def page(lang):
         <div class="readout" id="readout" aria-hidden="true"><span id="rb"></span><span id="rc"></span><span id="rcol"></span><span id="rv"></span><span class="measure" id="rm"></span></div>
         <h2 class="sr-only" id="refText"></h2>
         <p class="verse" id="verse"></p>
+        <p class="mark-note" id="markNote">{e(c['mark_note'])}</p>
         <div class="bottom" id="actions">
           <div class="pair">
             <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>{e(c['save'])}</span></button>

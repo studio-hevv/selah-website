@@ -32,6 +32,8 @@ button, input { font: inherit; color: inherit; }
 .name-title input { width: 5.2em; max-width: 100%; padding: 0 2px 1px; margin: 0 2px; border: 0; border-bottom: 1.5px solid var(--ink2); border-radius: 0; background: transparent; text-align: center; font-weight: 500; letter-spacing: -.02em; outline: none; }
 .name-title input::placeholder { color: var(--ink2); opacity: .7; font-weight: 400; }
 .name-title input:focus { border-bottom-color: var(--ink); }
+/* owner 2026-12-17: once a name is written, the underline goes away (it shows again while editing) */
+.name-title input:not(:placeholder-shown):not(:focus) { border-bottom-color: transparent; }
 .intro-text { margin: 10px 0 0; text-align: center; font-size: 14px; line-height: 1.6; color: var(--ink2); word-break: keep-all; }
 .name-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--hint); }
 
@@ -48,7 +50,7 @@ button, input { font: inherit; color: inherit; }
 .readout span { position: absolute; top: 0; color: var(--ink2); transition: color .45s ease; }
 .readout span.set { color: var(--ink); }
 .readout .measure { visibility: hidden; left: 0; }
-.verse { margin: 10px auto 0; max-width: 270px; text-align: center; font-size: 15px; line-height: 1.75; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+.verse { margin: 12px auto 0; max-width: 300px; text-align: center; font-size: 17px; line-height: 1.7; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
 .attribution { margin: 6px 0 0; text-align: center; font-size: 10px; line-height: 1.5; color: var(--ink); opacity: .45; word-break: keep-all; overflow-wrap: anywhere; }
 .test-again { justify-self: center; margin-top: 4px; padding: 6px 10px; background: none; border: 1px dashed var(--line); color: var(--ink2); font-size: 12px; cursor: pointer; }
 .result .bottom { opacity: 0; pointer-events: none; transition: opacity .5s ease; }
@@ -84,8 +86,8 @@ button, input { font: inherit; color: inherit; }
 .features b { font-weight: 600; }
 .features span { color: var(--ink2); word-break: keep-all; }
 .pc-note { margin: 18px 0 0; font-size: 14px; font-weight: 600; word-break: keep-all; }
-.pc-note + .stores { margin-top: 10px; }
-.stores { display: grid; gap: 10px; margin-top: 18px; }
+.pc-note:not([hidden]) + .stores { margin-top: 10px; }
+.stores { display: grid; gap: 10px; margin-top: 28px; }
 .store-qr { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
 .store-qr img { width: 88px; height: 88px; padding: 6px; background: #fff; border: 1px solid var(--line); flex: none; }
 .store-qr p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink2); word-break: keep-all; }
@@ -166,3 +168,9 @@ button, input { font: inherit; color: inherit; }
   .app[data-view="receive"] .stage { margin-top: -6%; }
   .app[data-view="receive"] .bottom { margin-top: 0; }
 }
+
+/* owner 2026-12-17: say that the mark is drawn from the verse's book, chapter and verse */
+.mark-note { margin: 12px auto 0; max-width: 300px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--ink2); word-break: keep-all; opacity: 0; transition: opacity .5s ease; }
+.result.done .mark-note { opacity: 1; }
+@media (min-width: 1024px) { .mark-note { margin: 14px 0 0; max-width: 520px; text-align: left; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .mark-note { transition: none; } }

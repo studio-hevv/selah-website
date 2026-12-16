@@ -42,7 +42,7 @@
       if (/^(en|es|pt-br)$/.test(target)) location.replace('/' + target + '/word-card/' + location.search);
     })();
   </script>
-  <link rel="stylesheet" href="/assets/word-card/word-card.css?v=20261216l" />
+  <link rel="stylesheet" href="/assets/word-card/word-card.css?v=20261217g" />
 </head>
 <body>
   <div class="app" id="app" data-view="receive">
@@ -56,7 +56,7 @@
 
       <section class="intro" id="intro">
         <h1 class="name-title"><span></span><input id="name" type="text" inputmode="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="10" placeholder="이름" aria-label="이름" /><span>님의 2027년 말씀 카드</span></h1>
-        <p class="intro-text">이름을 쓰고 2027년 한 해 동안 붙들 말씀을 받아요.</p>
+        <p class="intro-text">한 해 동안 붙들 주님의 말씀 한 구절을 받아 보세요</p>
         <p class="name-hint" id="nameHint" role="alert" hidden>이름은 2~10자로 써 주세요.</p>
         <div class="bottom">
           <button class="btn primary" id="receive" type="button">말씀 받기</button>
@@ -67,6 +67,7 @@
         <div class="readout" id="readout" aria-hidden="true"><span id="rb"></span><span id="rc"></span><span id="rcol"></span><span id="rv"></span><span class="measure" id="rm"></span></div>
         <h2 class="sr-only" id="refText"></h2>
         <p class="verse" id="verse"></p>
+        <p class="mark-note" id="markNote">빛은 이 말씀의 책·장·절로 그려져요</p>
         <div class="bottom" id="actions">
           <div class="pair">
             <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>저장</span></button>
@@ -118,7 +119,7 @@
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script id="config" type="application/json">{"lang": "ko", "year": "2027", "url": "https://selah.studio-hevv.com/word-card/", "data": "/assets/word-card/data/ko.json?v=20261216l", "attribution": "개역한글 © 대한성서공회", "copy": {"page_title": "2027년 말씀 카드 받기 · 셀라", "og_title": "2027년 말씀 카드 받기 · 셀라", "description": "이름을 쓰고 2027년 한 해 동안 붙들 말씀을 받아요.", "title_before": "", "title_after": "님의 2027년 말씀 카드", "name_placeholder": "이름", "intro": "이름을 쓰고 2027년 한 해 동안 붙들 말씀을 받아요.", "receive": "말씀 받기", "card_title_name": "{name}님의 2027 말씀 카드", "card_title": "2027 말씀 카드", "save": "저장", "share": "공유", "keep": "이 말씀 1년 동안 간직하기", "sheet_app_name": "셀라 Selah", "sheet_app_subtitle": "예배 말씀 노트", "sheet_headline": ["나만의 설교 노트 셀라에서", "이 말씀을 1년 동안 간직해요"], "sheet_home_label": "셀라 홈", "sheet_intro": "셀라는 들은 말씀을 기록하는 예배 노트예요.", "features": [["말씀 카드", "받은 말씀을 홈에 1년 동안"], ["예배 노트", "매주 설교를 차곡차곡 기록"], ["성경 본문", "노트 옆에서 바로 펼쳐 보기"], ["다짐 위젯", "실천 다짐을 홈 화면에서"]], "store_ios": "App Store에서 무료로 받기", "store_android": "Google Play에서 무료로 받기", "close": "닫기", "store_qr": "폰 카메라로 QR을 찍으면 스토어가 열려요.", "pc_note": "폰에서 셀라를 받아 이 말씀을 간직해요", "share_text": "셀라에서 받은 2027년 말씀 카드예요.", "copied": "링크를 복사했어요", "save_hint": "이미지를 길게 눌러 사진에 저장하세요.", "download": "이미지 내려받기", "name_hint": "이름은 2~10자로 써 주세요.", "image_alt": "2027 말씀 카드 이미지", "stage_label": "셀라 마크"}}</script>
-  <script src="/assets/word-card/word-card.js?v=20261216l" defer></script>
+  <script id="config" type="application/json">{"lang": "ko", "year": "2027", "url": "https://selah.studio-hevv.com/word-card/", "data": "/assets/word-card/data/ko.json?v=20261217g", "attribution": "개역한글 © 대한성서공회", "copy": {"page_title": "2027년 말씀 카드 받기 · 셀라", "og_title": "2027년 말씀 카드 받기 · 셀라", "description": "이름을 쓰고 2027년 한 해 동안 붙들 말씀을 받아요.", "title_before": "", "title_after": "님의 2027년 말씀 카드", "name_placeholder": "이름", "intro": "한 해 동안 붙들 주님의 말씀 한 구절을 받아 보세요", "receive": "말씀 받기", "card_title_name": "{name}님의 2027 말씀 카드", "card_title": "2027 말씀 카드", "save": "저장", "share": "공유", "keep": "이 말씀 1년 동안 간직하기", "sheet_app_name": "셀라 Selah", "sheet_app_subtitle": "예배 말씀 노트", "sheet_headline": ["나만의 설교 노트 셀라에서", "이 말씀을 1년 동안 간직해요"], "sheet_home_label": "셀라 홈", "sheet_intro": "셀라는 들은 말씀을 기록하는 예배 노트예요.", "features": [["말씀 카드", "받은 말씀을 홈에 1년 동안"], ["예배 노트", "매주 설교를 차곡차곡 기록"], ["성경 본문", "노트 옆에서 바로 펼쳐 보기"], ["다짐 위젯", "실천 다짐을 홈 화면에서"]], "store_ios": "App Store에서 무료로 받기", "store_android": "Google Play에서 무료로 받기", "close": "닫기", "store_qr": "폰 카메라로 QR을 찍으면 스토어가 열려요.", "pc_note": "폰에서 셀라를 받아 이 말씀을 간직해요", "share_text": "2027년 말씀 카드를 받았어요. 앱 설치 없이 나만의 한 해 말씀을 받아 보세요.", "copied": "링크를 복사했어요", "save_hint": "이미지를 길게 눌러 사진에 저장하세요.", "download": "이미지 내려받기", "name_hint": "이름은 2~10자로 써 주세요.", "image_alt": "2027 말씀 카드 이미지", "stage_label": "셀라 마크", "mark_note": "빛은 이 말씀의 책·장·절로 그려져요"}}</script>
+  <script src="/assets/word-card/word-card.js?v=20261217g" defer></script>
 </body>
 </html>
