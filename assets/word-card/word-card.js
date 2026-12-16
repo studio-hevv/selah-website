@@ -260,7 +260,8 @@
   // A faint halftone field fills the window around the mark; the same light runs out through it to the edges.
   var bgCv = null, bgCtx = null, bgKey = '';
   var wideMQ = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : null;
-  function bgOn() { return !!(wideMQ && wideMQ.matches); }
+  function wide() { return !!(wideMQ && wideMQ.matches); }
+  function bgOn() { return true; }   // owner 2026-12-16: phones too ("모바일도 … 너무 빈 느낌")
   function drawField(tt) {
     if (!bgOn()) { if (bgCv) bgCv.style.display = 'none'; return; }
     if (!bgCv) { bgCv = document.createElement('canvas'); bgCv.id = 'bgfield'; bgCv.setAttribute('aria-hidden', 'true'); document.body.insertBefore(bgCv, document.body.firstChild); }
@@ -271,12 +272,13 @@
     var g = bgCtx; g.clearRect(0, 0, vw, vh);
     var sr = stage.getBoundingClientRect();
     var cx = sr.left + sr.width * CX / W, cy = sr.top + sr.height * CY / H;
-    var hole = sr.width * 0.5;                       // keep the mark itself clean
+    var hole = sr.width * (wide() ? 0.5 : 0.34);       // keep the mark itself clean
     var far = Math.max(Math.hypot(cx, cy), Math.hypot(vw - cx, cy), Math.hypot(cx, vh - cy), Math.hypot(vw - cx, vh - cy));
     var R = Math.max(vw, vh) * 0.42;
     // the field sits on the mark's own dot grid (every 2nd point), so its dots line up with the mark's and never fall between them
-    var MARK_ZOOM = bgOn() ? 1.32 : 1, k = sr.width / W * MARK_ZOOM;
-    var P = PITCH * 2 * k, rmax = PITCH * k * 0.3;
+    var MARK_ZOOM = wide() ? 1.32 : 1.15, k = sr.width / W * MARK_ZOOM;
+    // phones: every 3rd grid point, sparser (owner 2026-12-16 "모바일에선 점이 좀 징그럽다 더 간격 띄워도")
+    var P = PITCH * (wide() ? 2 : 3) * k, rmax = PITCH * k * (wide() ? 0.3 : 0.42);
     var ox = sr.left + sr.width / 2 + (PITCH / 2 - W / 2) * k, oy = sr.top + sr.height / 2 + (PITCH / 2 - H / 2) * k;
     var x0 = ox - Math.ceil(ox / P) * P, y0 = oy - Math.ceil(oy / P) * P;
     var period = far + 260;
@@ -288,11 +290,16 @@
     var textEl = document.querySelector('.intro:not([hidden]), .result:not([hidden])');
     var tr = textEl ? textEl.getBoundingClientRect() : null;
     var quietL = tr ? tr.left - 260 : vw, quietW = 520;   // long smooth fade, no visible edge
+    // on a phone the text sits below the mark: fade the field out from just above the title downward
+    // (the receive view's .intro is display:contents on phones, so measure the first text line itself)
+    var firstText = document.querySelector('.intro:not([hidden]) .name-title, .result:not([hidden]) .readout');
+    var ft = firstText ? firstText.getBoundingClientRect() : null;
+    var quietT = (!wide() && ft && ft.height) ? ft.top - 60 : vh, quietH = 180;
     g.fillStyle = ink();
     for (var y = y0; y < vh; y += P) {
       for (var x = x0; x < vw; x += P) {
         var dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
-        var s = 0.07 * Math.exp(-Math.pow(r / R, 2));
+        var s = (wide() ? 0.07 : 0.09) * Math.exp(-Math.pow(r / R, 2));
         if (front >= 0) {
           // grain: each dot meets the light a little early or late, so the wave reads as a shimmer, not a ring
           var jr = r + (hash(x, y) - 0.5) * 90;
@@ -303,11 +310,12 @@
           s = s + 0.15 * w * lean * Math.exp(-Math.pow(r / (R * 1.8), 2));
         }
         if (r < hole) s *= Math.pow(r / hole, 4);
-        if (x > quietL) { var q = Math.min(1, (x - quietL) / quietW); s *= 1 - q * q * (3 - 2 * q); }
+        if (wide() && x > quietL) { var q = Math.min(1, (x - quietL) / quietW); s *= 1 - q * q * (3 - 2 * q); }
+        if (!wide() && y > quietT) { var qy = Math.min(1, (y - quietT) / quietH); s *= 1 - qy * qy * (3 - 2 * qy); }
         if (s < 0.04) continue;
         var rad = rmax * Math.pow(s, 0.75);
         if (rad < 0.3) continue;
-        g.globalAlpha = Math.min(1, s * 3);
+        g.globalAlpha = Math.min(1, s * (wide() ? 3 : 5));
         g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
       }
     }

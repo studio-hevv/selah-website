@@ -147,9 +147,22 @@ button, input { font: inherit; color: inherit; }
 }
 /* draft A (owner 2026-12-16 "페이지가 심심해보인다"): window-wide faint halftone field behind the page, wider mark column */
 #bgfield { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+.app { position: relative; z-index: 1; }
 @media (min-width: 1024px) {
   .app { z-index: 1; }
   .phone { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .stage { width: min(100%, calc((100vh - 140px) * 360 / 380), 760px); width: min(100%, calc((100svh - 140px) * 360 / 380), 760px); }
   .stage canvas { transform: scale(1.32); transform-origin: 50% 50%; }
+}
+
+/* phone draft (owner 2026-12-16 "모바일도 … 너무 빈 느낌은 안나는지"): bigger cross, and on the receive view the
+   cross+title group sits in the middle of the space above the button instead of leaving a gap above the button */
+@media (max-width: 1023px) {
+  .stage canvas { transform: scale(1.15); transform-origin: 50% 50%; }
+  .app[data-view="receive"] .intro { display: contents; }
+  /* space above the cross : space below the text = 1 : 1.6 (the stage box already has room above the cross) */
+  .app[data-view="receive"] .phone::before { content: ""; flex: 0.35 1 0; }
+  .app[data-view="receive"] .intro-text { flex: 1 1 0; }
+  .app[data-view="receive"] .stage { margin-top: -6%; }
+  .app[data-view="receive"] .bottom { margin-top: 0; }
 }
