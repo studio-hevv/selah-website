@@ -8,7 +8,8 @@ Needs Playwright; skipped when it is not installed. Run:
 For each window size it checks, on the receive screen, mid-reveal and the finished card, that the mark's
 canvas is visible with the mark's proportions and has drawn dots, and that the label and reference sit in
 the right-hand column (desktop) or under the mark (phone). Regression for SEL-1340: on a desktop window the
-canvas collapsed to nothing during the reveal and the reference ended up at the top left.
+canvas collapsed to nothing during the reveal and the reference ended up at the top left; on phones the
+enlarged mark made the page wider than the window.
 """
 import functools
 import http.server
@@ -24,7 +25,8 @@ except ImportError:  # pragma: no cover
     sync_playwright = None
 
 DESKTOP = [(1280, 800), (1440, 900), (1512, 982), (1500, 1180), (1920, 1080), (1024, 768)]
-PHONE = [(402, 874)]
+# phones and foldables: iPhone SE, iPhone Pro, Galaxy S, Galaxy Z Fold cover, Galaxy Z Flip (Chrome DevTools device list)
+PHONE = [(402, 874), (375, 667), (360, 780), (344, 882), (412, 1004)]
 MAC_UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) '
           'Version/18.0 Safari/605.1.15')
 IPHONE_UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
@@ -40,7 +42,8 @@ MEASURE = '''() => {
   } catch (e) { inked = -1; }
   const body = document.querySelector('#result:not([hidden])') || document.querySelector('#intro');
   const rbx = document.getElementById('rb').getBoundingClientRect().x;
-  return {rbx, stage: box('#stage'), cv: box('#cv'), cvw: cv.width, title: box('#cardTitle'), readout: box('#readout'), body: (b => ({y: b.y, h: b.height}))(body.getBoundingClientRect()), inked};
+  return {rbx, stage: box('#stage'), cv: box('#cv'), cvw: cv.width, title: box('#cardTitle'), readout: box('#readout'), body: (b => ({y: b.y, h: b.height}))(body.getBoundingClientRect()), inked,
+    sw: document.documentElement.scrollWidth, iw: window.innerWidth};
 }'''
 
 
@@ -85,6 +88,9 @@ class WordCardBrowserTests(unittest.TestCase):
                 self.assertGreater(m['cvw'], 0)
                 self.assertGreater(m['inked'], 0, 'no dots drawn')
                 self.assertLessEqual(m['stage']['x'] + m['stage']['w'], w + 1)
+                # the mark is drawn larger than its box; it must be clipped at the window, not widen the page
+                self.assertLessEqual(m['sw'], w, 'page wider than the window (sideways scroll / zoomed-out page)')
+                self.assertEqual(m['iw'], w, 'layout viewport grew past the window')
                 if state == 'receive':
                     continue
                 self.assertGreater(m['readout']['w'], 200)

@@ -14,6 +14,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-text-size-adjust: 100%; }
 body { min-height: 100svh; }
+/* The phone mark is drawn larger than its box (scale 1.15 below) and its light reaches past the window sides.
+   Clip it at the window edge instead of letting the page grow sideways: otherwise iOS Safari pans sideways and
+   Android Chrome zooms the whole page out to the wider layout. body is a real element (not the viewport), so the
+   clip holds on iOS too; html's clip covers the viewport. */
+html, body { overflow-x: clip; }
 button, input { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
