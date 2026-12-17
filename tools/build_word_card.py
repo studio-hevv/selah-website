@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261217h'
+ASSET_VERSION = '20261217n'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -93,7 +93,7 @@ COPY = {
         'name_hint': '이름은 2~10자로 써 주세요.',  # agent
         'image_alt': f'{YEAR} 말씀 카드 이미지',  # agent
         'stage_label': '셀라 마크',  # agent (aria)
-        'mark_note': '빛은 이 말씀의 책·장·절로 그려져요',
+        'bridge': '받은 말씀으로 하나뿐인 빛을 그리고 있어요', 'bridge_name': '{name}님에게 주신 말씀으로 하나뿐인 빛을 그리고 있어요', 'a11y_theme': '밝은 화면과 어두운 화면 바꾸기',
     },
     'en': {
         'page_title': f'Get Your {YEAR} Word Card · Selah',
@@ -124,7 +124,7 @@ COPY = {
         'name_hint': 'Use 2 to 10 characters for your name.',
         'image_alt': f'{YEAR} Word Card image',
         'stage_label': 'Selah mark',
-        'mark_note': "The light is drawn from this verse's book, chapter and verse",
+        'bridge': 'Drawing a one-of-a-kind light from your verse', 'bridge_name': 'Drawing a one-of-a-kind light from the verse given to {name}', 'a11y_theme': 'Switch between light and dark',
     },
     'es': {
         'page_title': f'Recibe tu tarjeta de la Palabra para {YEAR} · Selah',
@@ -156,7 +156,7 @@ COPY = {
         'name_hint': 'Escribe un nombre de 2 a 10 caracteres.',
         'image_alt': f'Imagen de la tarjeta de la Palabra para {YEAR}',
         'stage_label': 'Marca de Selah',
-        'mark_note': 'La luz se dibuja con el libro, el capítulo y el versículo de este pasaje',
+        'bridge': 'Dibujando una luz única con tu versículo', 'bridge_name': 'Dibujando una luz única con el versículo para {name}', 'a11y_theme': 'Cambiar entre modo claro y oscuro',
     },
     'pt-br': {
         'page_title': f'Receba seu cartão da Palavra para {YEAR} · Selah',
@@ -188,7 +188,7 @@ COPY = {
         'name_hint': 'Use de 2 a 10 caracteres no nome.',
         'image_alt': f'Imagem do cartão da Palavra para {YEAR}',
         'stage_label': 'Marca do Selah',
-        'mark_note': 'A luz é desenhada a partir do livro, do capítulo e do versículo desta passagem',
+        'bridge': 'Desenhando uma luz única com o seu versículo', 'bridge_name': 'Desenhando uma luz única com o versículo para {name}', 'a11y_theme': 'Alternar entre modo claro e escuro',
     },
 }
 
@@ -314,12 +314,13 @@ def page(lang):
   <meta name="twitter:title" content="{e(c['og_title'])}" />
   <meta name="twitter:description" content="{e(c['description'])}" />
   <meta name="twitter:image" content="{ORIGIN}/assets/og/word-card.png" />
-  <script>(function(d){{try{{var t=localStorage.getItem('selah-theme');if(t==='dark'||t==='light')d.setAttribute('data-theme',t)}}catch(e){{}}}})(document.documentElement)</script>{redirect}
+  <script>(function(d){{var t='dark';try{{if(localStorage.getItem('selah.wordCard.theme')==='light')t='light'}}catch(e){{}}d.setAttribute('data-theme',t)}})(document.documentElement)</script>{redirect}
   <link rel="stylesheet" href="{assets}word-card.css?v={ASSET_VERSION}" />
 </head>
 <body>
   <div class="app" id="app" data-view="receive">
     <header class="brand">{SELAH_MARK}<span>Selah</span></header>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="{e(c['a11y_theme'])}"><svg class="i-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 11.6A6.8 6.8 0 018.4 3.5a6.8 6.8 0 108.1 8.1z"/></svg><svg class="i-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button>
 
     <main class="phone" id="phone">
       <p class="card-title" id="cardTitle" aria-live="polite"></p>
@@ -337,10 +338,10 @@ def page(lang):
       </section>
 
       <section class="result" id="result" hidden>
+        <p class="bridge" id="bridge" aria-hidden="true">{e(c['bridge'])}</p>
         <div class="readout" id="readout" aria-hidden="true"><span id="rb"></span><span id="rc"></span><span id="rcol"></span><span id="rv"></span><span class="measure" id="rm"></span></div>
         <h2 class="sr-only" id="refText"></h2>
         <p class="verse" id="verse"></p>
-        <p class="mark-note" id="markNote">{e(c['mark_note'])}</p>
         <div class="bottom" id="actions">
           <div class="pair">
             <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>{e(c['save'])}</span></button>

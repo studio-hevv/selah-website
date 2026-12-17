@@ -175,7 +175,18 @@ button, input { font: inherit; color: inherit; }
 }
 
 /* owner 2026-12-17: say that the mark is drawn from the verse's book, chapter and verse */
-.mark-note { margin: 12px auto 0; max-width: 300px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--ink2); word-break: keep-all; opacity: 0; transition: opacity .5s ease; }
-.result.done .mark-note { opacity: 1; }
-@media (min-width: 1024px) { .mark-note { margin: 14px 0 0; max-width: 520px; text-align: left; font-size: 13px; } }
+.result { position: relative; }
+.bridge { position: absolute; left: 0; right: 0; top: var(--bridge-top, auto); margin: 0; text-align: center; font-size: 13px; letter-spacing: -.01em; color: var(--ink2); word-break: keep-all; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+.result.revealing .bridge { opacity: 1; transition-delay: .5s; }
+.result.done .bridge { opacity: 0; transition-delay: 0s; transition-duration: .18s; }
+@media (min-width: 1024px) { .bridge { text-align: left; font-size: 15px; top: 76px; } }
 @media (prefers-reduced-motion: reduce) { .mark-note { transition: none; } }
+
+/* theme switch: dark by default (owner 2026-12-17), the viewer can switch to light */
+.theme-toggle { position: absolute; top: 0; right: 0; z-index: 2; width: 44px; height: 48px; display: grid; place-items: center; background: none; border: 0; color: var(--ink2); cursor: pointer; }
+.theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.theme-toggle .i-moon { fill: currentColor; stroke: none; }
+:root[data-theme="dark"] .theme-toggle .i-moon, :root:not([data-theme="dark"]) .theme-toggle .i-sun { display: none; }
+.theme-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
+@media (min-width: 600px) { .theme-toggle { height: 64px; } }
+@media (min-width: 1024px) { .theme-toggle { height: 72px; } }

@@ -384,6 +384,8 @@
     if (animate && !REDUCE) {
       phase = 'reveal'; revealStart = performance.now();
       resultEl.classList.remove('done');
+      resultEl.classList.add('revealing');
+      placeBridge();
     } else {
       phase = 'done';
       finish();
@@ -391,8 +393,22 @@
     start();
     preparePoster();
   }
+  // Phone: the bridge line sits where [저장]·[공유] will appear, in the middle of that empty area.
+  function placeBridge() {
+    var br = $('bridge'); if (br && T.bridge_name) br.textContent = S && S.name ? T.bridge_name.replace('{name}', S.name) : T.bridge;
+    var act = $('actions'); if (!act) return;
+    resultEl.style.setProperty('--bridge-top', (act.offsetTop + act.offsetHeight / 2 - 10).toFixed(0) + 'px');
+  }
+  window.addEventListener('resize', function () { if (resultEl.classList.contains('revealing')) placeBridge(); });
+  var themeBtn = $('themeToggle');
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    var d = document.documentElement, next = d.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    d.setAttribute('data-theme', next);
+    try { localStorage.setItem('selah.wordCard.theme', next); } catch (e) {}
+  });
   function finish() {
     if (phase !== 'done') phase = 'done';
+    resultEl.classList.remove('revealing');
     resultEl.classList.add('done');
     readout(99, 99);
   }
