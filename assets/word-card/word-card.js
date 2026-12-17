@@ -195,6 +195,38 @@
   }
   if (window.ResizeObserver) new ResizeObserver(onStageResize).observe(stage);
 
+  // Short windows (owner 2026-12-17 "문제있는 화면들 고치는 작업"): under 1024px the mark's box follows the window width
+  // (Figma 944-5373). When the window is too short for the mark plus [말씀 받기] on the receive view, the box shrinks,
+  // centred and keeping its proportions, just enough for the button to sit inside the first screen. Windows with room
+  // keep the drawn layout. The result view keeps the size the mark had on the receive view (no jump when the reveal
+  // starts); its buttons may sit below the first screen. Floor: 55% of the natural width (Galaxy Z Fold5 open, landscape, 829x542 in Chrome, needs about 57%).
+  // The first screen's height is taken when the width is set (load, rotation), not later: an Android keyboard or a
+  // sliding toolbar changes innerHeight without changing the first screen.
+  var FIT_GAP = 12, FIT_MIN = 0.55, fitWidth = 0, fitHeight = 0;
+  function fitStage() {
+    var widthChanged = window.innerWidth !== fitWidth || !fitHeight;
+    if (widthChanged) { fitWidth = window.innerWidth; fitHeight = window.innerHeight; }
+    if (app.dataset.view !== 'receive' && !widthChanged) return;
+    stage.style.width = ''; stage.style.marginLeft = ''; stage.style.marginRight = '';
+    if (window.innerWidth >= 1024 || app.dataset.view !== 'receive') return;
+    var btn = $('receive');
+    var natural = stage.getBoundingClientRect().width;
+    if (!natural) return;
+    var w = natural;
+    for (var i = 0; i < 2; i++) { // the second pass settles any reflow the first width caused
+      var over = btn.getBoundingClientRect().bottom + window.scrollY + FIT_GAP - fitHeight;
+      if (over <= 0.5) break;
+      w = Math.max(natural * FIT_MIN, w - over * 360 / 380);
+      stage.style.width = w.toFixed(1) + 'px'; stage.style.marginLeft = 'auto'; stage.style.marginRight = 'auto';
+      if (w <= natural * FIT_MIN) break;
+    }
+  }
+  // Mobile browsers fire resize when their toolbars slide away while scrolling; refit only when the width changes.
+  function onWindowResize() {
+    if (window.innerWidth !== fitWidth) fitStage(); // on the result view this goes back to the natural size
+    onStageResize();
+  }
+
   // timeline of the app's reveal (F-word-card-reveal-motion), t in base units
   function frame(t, tt) {
     var m = REVEAL_ON ? ease(ph(t, T0, T0 + SPLIT)) : 0;
@@ -438,6 +470,7 @@
     [rb, rc, rcol, rv].forEach(function (el) { el.textContent = ''; el.classList.remove('set'); });
     verseEl.style.opacity = '0';
     nameEl.value = name; sizeName();
+    fitStage();
     phase = 'intro'; introStart = performance.now();
     start();
   }
@@ -637,6 +670,7 @@
       a.addEventListener('click', function () { try { localStorage.setItem('selah.wordCard.lang', a.dataset.lang); } catch (e) {} });
       if (src !== 'direct') a.href += '?src=' + encodeURIComponent(src);
     });
+    fitStage();
     sizeStage();
     var stored = load();
     nameEl.value = storedName();
@@ -657,7 +691,7 @@
       if (!$('overlay').hidden) $('overlay').hidden = true;
       else if (!$('sheet').hidden) closeSheet();
     });
-    window.addEventListener('resize', onStageResize);
+    window.addEventListener('resize', onWindowResize);
     if (reduceMQ && reduceMQ.addEventListener) reduceMQ.addEventListener('change', function (e) { REDUCE = e.matches; start(); });
 
     fetch(CFG.data).then(function (r) { return r.json(); }).then(function (d) {
