@@ -7,9 +7,12 @@
 
 Outputs (commit them):
   word-card/, en/word-card/, es/word-card/, pt-br/word-card/   one static shell per language (own OG tags)
-  assets/word-card/data/<lang>.json              the 541 verses of word-card-verses.csv in that
+  assets/word-card/data/<lang>.json              the 541 passages of word-card-verses.csv in that
                                                   language's default translation (same mapping as
-                                                  the app's BibleTranslation.defaultForLanguage),
+                                                  the app's BibleTranslation.defaultForLanguage). A row is
+                                                  [book, chapter, verse, chapters, verses, text]; a range of two
+                                                  or three verses (the CSV's end_verse) has a 7th item, its end
+                                                  verse, and its text is the verses joined with one space,
                                                   plus `retired`: verses that left the list after the page
                                                   went public (tools/word-card-retired.csv). They are never
                                                   drawn, but a card someone already received still opens.
@@ -30,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261218c'
+ASSET_VERSION = '20261218d'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -238,10 +241,13 @@ RETIRED_CSV = ROOT / 'tools' / 'word-card-retired.csv'
 
 def build_data(bible_dir):
     verses = list(csv.DictReader(open(bible_dir / 'word-card-verses.csv', encoding='utf-8')))
-    # A stored card is {b, c, v}; the page reads its text from this data. Keep removed verses as
-    # lookup-only rows so cards received before the list changed keep opening.
+    # A stored card is {b, c, v} (a range also has e, its end verse); the page reads its text from this data.
+    # Keep removed verses as lookup-only rows so cards received before the list changed keep opening. A single
+    # verse that a range took in (Prov 3:5 -> Prov 3:5-6) is retired too: the stored {b, c, v} without e is
+    # that one verse, not the range.
     retired = list(csv.DictReader(open(RETIRED_CSV, encoding='utf-8')))
-    key = lambda v: (v['osis'], int(v['chapter']), int(v['verse']))
+    end_of = lambda v: int(v.get('end_verse') or v['verse'])
+    key = lambda v: (v['osis'], int(v['chapter']), int(v['verse']), end_of(v))
     overlap = {key(v) for v in verses} & {key(v) for v in retired}
     if overlap:
         raise SystemExit(f'{RETIRED_CSV.name}: back in the list, remove from retired: {sorted(overlap)}')
@@ -256,15 +262,21 @@ def build_data(bible_dir):
         con = sqlite3.connect(bible_dir / f'bible_{db}.db')
 
         def row(v):
-            osis, ch, vs = v['osis'], int(v['chapter']), int(v['verse'])
-            text = con.execute('select text from verses where book_id=? and chapter=? and verse=?',
-                               (osis, ch, vs)).fetchone()
-            if not text or not text[0].strip():
-                raise SystemExit(f'{db}: missing {osis} {ch}:{vs}')
-            text = text[0].strip().lstrip('¶').strip()
+            osis, ch, vs, end = v['osis'], int(v['chapter']), int(v['verse']), end_of(v)
+            if not vs <= end <= vs + 2:
+                raise SystemExit(f'bad range {osis} {ch}:{vs}-{end} (a range is two or three verses)')
+            parts = []
+            for n in range(vs, end + 1):
+                text = con.execute('select text from verses where book_id=? and chapter=? and verse=?',
+                                   (osis, ch, n)).fetchone()
+                if not text or not text[0].strip():
+                    raise SystemExit(f'{db}: missing {osis} {ch}:{n}')
+                parts.append(text[0].strip().lstrip('¶').strip())
+            # The mark is drawn from the first verse (the same range always draws the same mark).
             vcount = krv.execute('select max(verse) from verses where book_id=? and chapter=?',
                                  (osis, ch)).fetchone()[0]
-            return [order[osis], ch, vs, chapters[osis], vcount, text]
+            # Same join as the app (WordCardPassage.join): one space between verses.
+            return [order[osis], ch, vs, chapters[osis], vcount, ' '.join(parts)] + ([end] if end > vs else [])
 
         rows = [row(v) for v in verses]
         data = {
@@ -387,7 +399,7 @@ def page(lang):
 
       <section class="result" id="result" hidden>
         <p class="bridge" id="bridge" aria-hidden="true">{e(c['bridge'])}</p>
-        <div class="readout" id="readout" aria-hidden="true"><span id="rb"></span><span id="rc"></span><span id="rcol"></span><span id="rv"></span><span class="measure" id="rm"></span></div>
+        <div class="readout" id="readout" aria-hidden="true"><span id="rb"></span><span id="rc"></span><span id="rcol"></span><span id="rv"></span><span id="re"></span><span class="measure" id="rm"></span></div>
         <h2 class="sr-only" id="refText"></h2>
         <p class="verse" id="verse"></p>
         <div class="bottom" id="actions">
