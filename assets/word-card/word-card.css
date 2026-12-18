@@ -51,6 +51,9 @@ button, input { font: inherit; color: inherit; }
 .btn:active { opacity: .85; }
 .btn:focus-visible, .name-title input:focus-visible, .close:focus-visible, .langs a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.video-hint { margin: 0; text-align: center; font-size: 12px; line-height: 1.5; color: var(--ink2); word-break: keep-all; }
+.video-hint button { padding: 4px 0; margin: -4px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.video-hint button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* line-height is fixed: with "normal", a span holding only Hangul (the book name) takes the taller line of the
    fallback Korean font (Android Chrome: Roboto -> Noto Sans CJK) and its baseline drops below the numbers' span */
@@ -153,6 +156,7 @@ button, input { font: inherit; color: inherit; }
   .verse { margin: 18px 0 0; max-width: 520px; text-align: left; font-size: 24px; line-height: 38px; text-wrap: pretty; }
   .bottom { margin-top: 40px; padding: 0; }
   .attribution { text-align: left; margin-top: 14px; }
+  .video-hint { text-align: left; }
   .sheet { max-width: 480px; }
 }
 /* draft A (owner 2026-12-16 "페이지가 심심해보인다"): window-wide faint halftone field behind the page, wider mark column */
@@ -201,3 +205,23 @@ button, input { font: inherit; color: inherit; }
 .theme-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
 @media (min-width: 600px) { .theme-toggle { height: 64px; } }
 @media (min-width: 1024px) { .theme-toggle { height: 72px; } }
+
+/* [저장]·[공유] choice sheet (image or video, F-word-card-save-share) — the install sheet's surface, rows like the app's */
+.sheet.choose h2 { margin: 6px 0 4px; font-size: 17px; }
+.choose-sub { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--ink2); word-break: keep-all; }
+.choose-sub:empty { display: none; }
+.choice { display: grid; gap: 3px; width: 100%; padding: 14px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.choice b { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.choice small { font-size: 13px; color: var(--ink2); }
+.choice:active { opacity: .7; }
+.choice:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sheet.choose .btn.ghost { width: 100%; margin-top: 16px; }
+
+/* making the video: a small modal with a bar, then a button to save or send it (the share sheet needs a fresh tap) */
+.progress { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; background: var(--scrim); padding: 24px; }
+.progress-box { width: 100%; max-width: 320px; background: var(--surface); padding: 22px 20px 18px; border-radius: 16px; }
+.progress-box p { margin: 0 0 14px; font-size: 15px; font-weight: 600; text-align: center; word-break: keep-all; }
+.progress .bar { height: 4px; background: var(--line); overflow: hidden; border-radius: 2px; }
+.progress .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+.progress-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 18px; }
+.progress-actions .btn { height: 44px; font-size: 14px; }

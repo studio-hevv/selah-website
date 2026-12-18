@@ -156,6 +156,8 @@ class SiteTests(unittest.TestCase):
                 self.assertIn('utm_campaign%3Dwordcard-2027', page.attrs('a', id='storeAndroid')[0]['href'])
                 # owner 2026-12-13: the install sheet has no "how to record after installing" line
                 self.assertNotIn('howto', page.source)
+                # riley (item 135): video save is app-only; the result points there and opens the install sheet
+                self.assertTrue(page.attrs('p', id='videoHint') and page.attrs('button', id='videoHintApp'))
         self.assertEqual(len(titles), len(WORD_CARD))
         self.assertNotIn('word-card', (ROOT / 'sitemap.xml').read_text())
 

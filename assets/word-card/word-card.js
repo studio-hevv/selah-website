@@ -1,8 +1,9 @@
 /* Selah 2027 Word Card web page (SEL-1340).
  * Mark, reveal motion and ambient light follow selah repo docs/features/word-card.md
  * (F-word-card-mark, F-word-card-reveal-motion, F-word-card-ambient, F-word-card-save-share).
- * Privacy: the name and the received verse stay in this browser's localStorage. Nothing about
- * them is sent anywhere; analytics events carry only the page language and the link source. */
+ * Privacy: the name and the received verse stay in this browser's localStorage, and the saved video (it shows the name)
+ * in this browser's IndexedDB. Nothing about them is sent anywhere; analytics events carry only the page language, the
+ * link source and how something was saved or shared. */
 (function () {
   'use strict';
   var CFG = JSON.parse(document.getElementById('config').textContent);
@@ -33,7 +34,7 @@
     encodeURIComponent('utm_source=web&utm_medium=word_card&utm_campaign=' + campaign);
   var SHARE_URL = CFG.url + '?src=wordcard-web-share';
 
-  // ---------- analytics (visit, receive, card view, save, share, store click only) ----------
+  // ---------- analytics (visit, receive, card view, save, share, video failure, store click only) ----------
   // Selah GA4 property 542037258, web stream "셀라 웹사이트" (stream 16540988137).
   // Parameters: page language, link source, platform. Never the name, the verse or its book/chapter/verse.
   var GA_ID = 'G-69YF2M1409';
@@ -81,11 +82,11 @@
   var back = function (x) { if (x <= 0) return 0; if (x >= 1) return 1; var c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   var soft = function (x) { return 1 - Math.pow(1 - x, 1.5); };
   // arm progress that follows the counter (soft) and, the moment the counter stops, overshoots a little and settles
-  var settle = function (t, a, z) {
+  var settle = function (t, a, z, dur) {
     var q = soft(ph(t, a, z));
     // owner 2026-12-17 "팔 살짝 탁 걸리는거 조금 더 티나게": bigger overshoot and a tiny second bounce
     if (t < z) return q * 0.94;
-    var d = (t - z) / 0.42; if (d >= 1) return 1;
+    var d = (t - z) / (dur || 0.42); if (d >= 1) return 1;
     return 0.94 + 0.06 * Math.min(1, d * 3) + 0.16 * Math.exp(-4.5 * d) * Math.sin(Math.PI * 2.2 * d);
   };
   var lenOf = function (k, n) { return 54 + 132 * (n > 1 ? (k - 1) / (n - 1) : 0.5); };
@@ -528,34 +529,93 @@
     }
     g.globalAlpha = 1;
   }
-  function renderPoster() {
-    var W2 = 360, H2 = 640, K = 3;
-    var c = document.createElement('canvas'); c.width = W2 * K; c.height = H2 * K;
-    var g = c.getContext('2d'); g.setTransform(K, 0, 0, K, 0, 0);
+  // ---------- saved video timeline (app RevealTimeline.VIDEO, F-word-card-save-share "영상 장면") ----------
+  // Seconds of the video. The press happens at PRESS_AT; the rest are seconds after the press. The saved image is the
+  // video's last frame, so both are one picture.
+  var VIDEO = {
+    FPS: 30, WIDTH: 1080, HEIGHT: 1920, BITRATE: 8e6,
+    PRESS_AT: 1.2,
+    // App 1.12.1 (SEL-1398, riley 2026-12-18 "빛 반짝임 효과를 2-3번 재생하고 나서"): after the verse is out the light runs
+    // twice more; the length is five ambient periods (240 / 90 = 8/3 s each) so the last frame's light is at radius 0.
+    // Change together with the app's RevealTimeline.VIDEO_DURATION.
+    DURATION: 40 / 3,
+    INTRO: 0.8, SPLIT_END: 0.8,
+    BOOK: [0.8, 2.1], CHAPTER: [2.1, 3.1], VERSE: [3.1, 4.1],
+    REF_IN_END: 0.6, CHAPTER_IN: [2.0, 2.25], VERSE_IN: [3.0, 3.25],
+    WORDS: [4.1, 5.1], WORDS_RISE: 10,
+    SETTLE: 0.42 / 0.65,   // the arms' snap takes the app's real 0.65 s
+    // bump when the picture changes, so cached videos are made again
+    DESIGN: 'v1'
+  };
+  VIDEO.FRAMES = Math.round(VIDEO.DURATION * VIDEO.FPS) + 1;
+
+  // the poster at s seconds of the video, in the 360×640 reference units (1080×1920 = ×3)
+  function drawPoster(g, s) {
+    var W2 = 360, H2 = 640;
     // owner 2026-12-17: darker ground like the page, and the page's faint field so the image isn't empty
     var C = { bg: '#111111', ink: '#f0f0f0', ink2: '#9a9a9a' };
     g.fillStyle = C.bg; g.fillRect(0, 0, W2, H2);
-    var L = finalL(), pcy = 232;
-    var textTop = Math.min(470, pcy + reachOf(L) + 56) - 34;
-    posterField(g, W2, H2, W2 / 2, pcy, textTop, C.ink);
-    drawDots(g, W2, H2, W2 / 2, pcy, L, DIRS_FINAL, ASYM_ONE, C.ink);
+    var LF = finalL(), pcy = 232;
+    var refY = Math.min(470, pcy + reachOf(LF) + 56);
+    posterField(g, W2, H2, W2 / 2, pcy, refY - 34, C.ink);
+    // the mark: the cross fades in, then (after the press) splits and grows book → chapter → verse
+    var L, dirs, asym, opts = { tt: s }, t = s - VIDEO.PRESS_AT;
+    if (t < 0) {
+      L = LCROSS; dirs = DIRS_CROSS; asym = ASYM_CROSS; opts.fade = ph(s, 0, VIDEO.INTRO);
+    } else {
+      var m = ease(ph(t, 0, VIDEO.SPLIT_END));
+      var pb = settle(t, VIDEO.BOOK[0], VIDEO.BOOK[1], VIDEO.SETTLE),
+        pc = settle(t, VIDEO.CHAPTER[0], VIDEO.CHAPTER[1], VIDEO.SETTLE),
+        pv = settle(t, VIDEO.VERSE[0], VIDEO.VERSE[1], VIDEO.SETTLE);
+      var kk = lerp(1, fitK(), ease(ph(t, VIDEO.BOOK[0], VIDEO.VERSE[1])));
+      L = [lerp(BASE, lenOf(S.b, 66), pb) * kk, lerp(BASE, lenOf(S.c, S.cs), pc) * kk, lerp(BASE, lenOf(S.v, S.vs), pv) * kk];
+      var ang = [0, lerp(V90, A[1], m), lerp(V90, A[2], m)];
+      dirs = ang.map(function (x) { return [Math.cos(x), Math.sin(x)]; });
+      if (m < 1) { for (var j = 0; j < 3; j++) L[j] = lerp(LCROSS[j], L[j], m); asym = [1, lerp(0.42, 1, m), lerp(0.42, 1, m)]; }
+      else asym = ASYM_ONE;
+    }
+    drawDots(g, W2, H2, W2 / 2, pcy, L, dirs, asym, C.ink, opts);
     g.textBaseline = 'alphabetic';
     // top left: "{name}님의 2027 말씀 카드"
     g.font = '400 12px ' + FONT; g.fillStyle = C.ink2; g.textAlign = 'left';
     var title = cardTitle(S.name), titleLines = wrapWords(g, title, W2 - 40);
     for (var i = 0; i < titleLines.length; i++) g.fillText(titleLines[i], 20, 38 + i * 17);
-    // reference and verse, centred
-    var y = Math.min(470, pcy + reachOf(L) + 56);
-    g.textAlign = 'center'; g.fillStyle = C.ink; g.font = '500 21px ' + FONT;
-    g.fillText(refOf(S), W2 / 2, y);
-    g.font = '400 15px ' + FONT;
-    var lines = wrapWords(g, S.text, 256);
-    y += 38;
-    for (var j = 0; j < lines.length; j++) { g.fillText(lines[j], W2 / 2, y); y += 26; }
-    // bottom: required translation credit (one small line; shrinks to fit, wraps only as a last resort)
-    // bottom row, one baseline: required translation credit on the left (small, faint), "✳ Selah" on the right
-    // (owner 2026-12-13 "A로 가자"). The credit wraps to two lines at most and never reaches the Selah mark.
-    var fy = H2 - 24;
+    posterFooter(g, W2, H2, C);
+    if (t < 0) return;
+    // reference: the roulette at the finished reference's places. Its size is the verse's ×1.2, the app card view's
+    // reference:verse ratio (riley 2026-12-18 "앱처럼", SEL-1398; was 21).
+    g.font = '500 18px ' + FONT; g.textAlign = 'left';
+    var book = DATA.books[S.b - 1], full = book + ' ' + S.c + ':' + S.v;
+    var x0 = (W2 - g.measureText(full).width) / 2;
+    var xc = x0 + g.measureText(book + ' ').width, xcol = x0 + g.measureText(book + ' ' + S.c).width,
+      xv = x0 + g.measureText(book + ' ' + S.c + ':').width;
+    var inRef = easeOut(ph(t, 0, VIDEO.REF_IN_END));
+    var qb = soft(ph(t, VIDEO.BOOK[0], VIDEO.BOOK[1])), qc = soft(ph(t, VIDEO.CHAPTER[0], VIDEO.CHAPTER[1])),
+      qv = soft(ph(t, VIDEO.VERSE[0], VIDEO.VERSE[1]));
+    var rb = spin(S.b, 66, qb), rc = spin(S.c, S.cs, qc), rv = spin(S.v, S.vs, qv);
+    var cIn = easeOut(ph(t, VIDEO.CHAPTER_IN[0], VIDEO.CHAPTER_IN[1])), vIn = easeOut(ph(t, VIDEO.VERSE_IN[0], VIDEO.VERSE_IN[1]));
+    var piece = function (text, x, a, set) {
+      if (a <= 0) return;
+      g.globalAlpha = Math.min(1, a); g.fillStyle = set ? C.ink : C.ink2; g.fillText(text, x, refY);
+    };
+    piece(DATA.books[rb[0] - 1], x0, inRef * (1 - 0.15 * rb[1]), qb >= 1);
+    piece(String(rc[0]), xc, inRef * cIn * (1 - 0.15 * rc[1]), qc >= 1);
+    piece(':', xcol, inRef * vIn, qv >= 1);
+    piece(String(rv[0]), xv, inRef * vIn * (1 - 0.15 * rv[1]), qv >= 1);
+    g.globalAlpha = 1;
+    // the verse rises into place
+    var e = easeOut(ph(t, VIDEO.WORDS[0], VIDEO.WORDS[1]));
+    if (e > 0) {
+      g.font = '400 15px ' + FONT; g.textAlign = 'center'; g.fillStyle = C.ink; g.globalAlpha = e;
+      var lines = wrapWords(g, S.text, 256), y = refY + 38 + VIDEO.WORDS_RISE * (1 - e);
+      for (var k = 0; k < lines.length; k++) { g.fillText(lines[k], W2 / 2, y); y += 26; }
+      g.globalAlpha = 1;
+    }
+  }
+  // bottom row, one baseline: required translation credit on the left (small, faint), "✳ Selah" on the right
+  // (owner 2026-12-13 "A로 가자"). The credit wraps to two lines at most and never reaches the Selah mark.
+  function posterFooter(g, W2, H2, C) {
+    var K = 3, fy = H2 - 24;
     g.font = '500 13px ' + FONT; g.textAlign = 'right'; g.fillStyle = C.ink2;
     g.fillText('Selah', W2 - 20, fy);
     var ww = g.measureText('Selah').width, mx = W2 - 20 - ww - 12, my = fy - 4.5, mm = 5.5;
@@ -571,7 +631,17 @@
       for (var a = 0; a < al.length; a++) g.fillText(al[a], 20, fy - (al.length - 1 - a) * (size + 3));
       g.restore();
     }
-    return c;
+  }
+  function posterCanvas() {
+    var c = document.createElement('canvas'); c.width = VIDEO.WIDTH; c.height = VIDEO.HEIGHT;
+    var g = c.getContext('2d'); g.setTransform(VIDEO.WIDTH / 360, 0, 0, VIDEO.HEIGHT / 640, 0, 0);
+    return { c: c, g: g };
+  }
+  // the saved image: the video's last frame
+  function renderPoster() {
+    var p = posterCanvas();
+    drawPoster(p.g, VIDEO.DURATION);
+    return p.c;
   }
   function preparePoster() {
     POSTER.blob = null; POSTER.file = null;
@@ -587,8 +657,9 @@
     };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
   }
-  function canShareFile() {
-    return !!(POSTER.file && navigator.canShare && navigator.share && !isInApp && navigator.canShare({ files: [POSTER.file] }));
+  function canShareFile(file) {
+    file = file || POSTER.file;
+    return !!(file && navigator.canShare && navigator.share && !isInApp && navigator.canShare({ files: [file] }));
   }
   function showOverlay() {
     if (!POSTER.url) return;
@@ -597,17 +668,288 @@
     $('overlay').hidden = false;
     $('overlayClose').focus();
   }
-  function onSave() {
+  function download(url, name) {
+    var a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function saveImage() {
     if (!POSTER.url) return;
     if (isIOS && canShareFile()) {
       // iOS saves to Photos from the share sheet ("이미지 저장"); a download would go to Files.
-      navigator.share({ files: [POSTER.file] }).then(function () { track('word_card_save', { method: 'share_sheet' }); }, function () {});
+      navigator.share({ files: [POSTER.file] }).then(function () { track('word_card_save', { method: 'share_sheet', format: 'image' }); }, function () {});
     } else if (!isIOS && !isInApp) {
       // Android Chrome and computers: download the PNG
-      var a = document.createElement('a'); a.href = POSTER.url; a.download = 'selah-word-card-' + YEAR + '.png';
-      document.body.appendChild(a); a.click(); a.remove();
-      track('word_card_save', { method: 'download' });
-    } else { showOverlay(); track('word_card_save', { method: 'image_overlay' }); }
+      download(POSTER.url, 'selah-word-card-' + YEAR + '.png');
+      track('word_card_save', { method: 'download', format: 'image' });
+    } else { showOverlay(); track('word_card_save', { method: 'image_overlay', format: 'image' }); }
+  }
+
+  // ---------- saved video: made in this browser (WebCodecs → MP4), cached in IndexedDB ----------
+  // Same file as the app's (1080×1920, 30 fps, H.264 MP4, no sound). Where the browser can't make or hand over an MP4
+  // (in-app browsers such as KakaoTalk, browsers without WebCodecs or MP4 MediaRecorder) the video choice is hidden and
+  // the hint points to the app instead (riley, item 135).
+  var MEDIABUNNY = '/assets/word-card/vendor/mediabunny-mp4.min.mjs?v=1.66.8-canvas';
+  // High first; Android Chrome's encoder often has Main/Baseline only (emulator: High false, Main true)
+  var AVC = ['avc1.640028', 'avc1.4d0028', 'avc1.42002a'];
+  var videoEngine = null;     // 'webcodecs' | 'recorder' | '' (none) once known
+  var videoCodecs = [];       // the H.264 profiles this browser says it can encode at 1080×1920
+  var videoCodec = '';        // the first of them that really gives frames back (pickCodec)
+  var VIDEO_FILE = 'selah-word-card-' + YEAR + '.mp4';
+  function probeVideo() {
+    if (isInApp) return Promise.resolve('');
+    // a phone must be able to hand the file to the share sheet (iOS: "비디오 저장"); computers and Android download it
+    var probeFile = null;
+    try { probeFile = new File([new Uint8Array(8)], VIDEO_FILE, { type: 'video/mp4' }); } catch (e) { return Promise.resolve(''); }
+    if (isIOS && !canShareFile(probeFile)) return Promise.resolve('');
+    var recorderOk = function () {
+      return !!(window.MediaRecorder && MediaRecorder.isTypeSupported && HTMLCanvasElement.prototype.captureStream &&
+        (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1') || MediaRecorder.isTypeSupported('video/mp4')));
+    };
+    if (!window.VideoEncoder || !window.VideoFrame) return Promise.resolve(recorderOk() ? 'recorder' : '');
+    var i = 0;
+    var next = function () {
+      if (i >= AVC.length) return recorderOk() ? 'recorder' : '';   // replaced by 'webcodecs' when a codec passed
+      var codec = AVC[i++];
+      return VideoEncoder.isConfigSupported({ codec: codec, width: VIDEO.WIDTH, height: VIDEO.HEIGHT, bitrate: VIDEO.BITRATE, framerate: VIDEO.FPS })
+        .then(function (r) { if (r && r.supported) videoCodecs.push(codec); return next(); }, next);
+    };
+    return next().then(function (engine) { return videoCodecs.length ? 'webcodecs' : engine; });
+  }
+  function setVideoSupport(engine) {
+    videoEngine = engine;
+    // the "video is in the app" line only where this browser can't make the video
+    $('videoHint').hidden = !!engine;
+  }
+
+  // IndexedDB: one video, keyed by everything that changes the picture
+  var IDB = 'selah-word-card', IDB_STORE = 'video';
+  function videoKey() { return [VIDEO.DESIGN, VIDEO.DURATION.toFixed(3), CFG.lang, YEAR, S.b, S.c, S.v, S.name || ''].join('|'); }
+  function idb() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error('no indexedDB'));
+      var r = indexedDB.open(IDB, 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore(IDB_STORE); };
+      r.onsuccess = function () { resolve(r.result); };
+      r.onerror = function () { reject(r.error); };
+    });
+  }
+  function cachedVideo() {
+    return idb().then(function (db) {
+      return new Promise(function (resolve) {
+        var q = db.transaction(IDB_STORE).objectStore(IDB_STORE).get('current');
+        q.onsuccess = function () { var v = q.result; db.close(); resolve(v && v.key === videoKey() && v.blob ? v.blob : null); };
+        q.onerror = function () { db.close(); resolve(null); };
+      });
+    }).catch(function () { return null; });
+  }
+  function cacheVideo(blob) {
+    return idb().then(function (db) {
+      var tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put({ key: videoKey(), blob: blob }, 'current');   // one slot: a new verse or name replaces it
+      tx.oncomplete = tx.onerror = function () { db.close(); };
+    }).catch(function () {});
+  }
+
+  var VIDEO_BLOB = null, VIDEO_BLOB_KEY = '';
+  function makeVideo(onProgress, isCancelled) {
+    var key = videoKey();
+    if (VIDEO_BLOB && VIDEO_BLOB_KEY === key) return Promise.resolve({ blob: VIDEO_BLOB, cached: true });
+    return cachedVideo().then(function (hit) {
+      if (hit) { VIDEO_BLOB = hit; VIDEO_BLOB_KEY = key; return { blob: hit, cached: true }; }
+      var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      return ready.then(function () {
+        return videoEngine === 'webcodecs' ? encodeWebCodecs(onProgress, isCancelled) : recordRealtime(onProgress, isCancelled);
+      }).then(function (blob) {
+        VIDEO_BLOB = blob; VIDEO_BLOB_KEY = key;
+        cacheVideo(blob);
+        return { blob: blob, cached: false };
+      });
+    });
+  }
+  function cancelled() { var e = new Error('cancelled'); e.name = 'AbortError'; return e; }
+  // isConfigSupported can say yes to a profile whose encoder stops giving frames back. On an iOS 27.2 simulator, Main
+  // and High at 1080×1920 took four frames and then nothing until flush() (so the video never got past frame 4), while
+  // Baseline returned every frame at once. Encode eight frames with each profile, best first, without flushing, and take
+  // the first that gives frames back within 1.5 s.
+  function pickCodec() {
+    if (videoCodec) return Promise.resolve(videoCodec);
+    var c = document.createElement('canvas'); c.width = VIDEO.WIDTH; c.height = VIDEO.HEIGHT;
+    var g = c.getContext('2d'), i = 0;
+    var tryOne = function () {
+      if (i >= videoCodecs.length) return Promise.reject(new Error('no H.264 encoder answered'));
+      var codec = videoCodecs[i++], outs = 0, enc, settled = false;
+      return new Promise(function (resolve) {
+        var finish = function (ok) {
+          if (settled) return; settled = true; clearTimeout(timer);
+          try { enc.close(); } catch (e) {}
+          resolve(ok);
+        };
+        var timer = setTimeout(function () { finish(false); }, 1500);
+        try {
+          enc = new VideoEncoder({ output: function () { if (++outs >= 4) finish(true); }, error: function () { finish(false); } });
+          enc.configure({ codec: codec, width: VIDEO.WIDTH, height: VIDEO.HEIGHT, bitrate: VIDEO.BITRATE, framerate: VIDEO.FPS });
+          for (var k = 0; k < 8; k++) {
+            g.fillStyle = k % 2 ? '#111111' : '#f0f0f0'; g.fillRect(0, 0, VIDEO.WIDTH, VIDEO.HEIGHT);
+            var f = new VideoFrame(c, { timestamp: Math.round(k * 1e6 / VIDEO.FPS) });
+            enc.encode(f, { keyFrame: k === 0 }); f.close();
+          }
+        } catch (e) { finish(false); }
+      }).then(function (ok) {
+        if (ok) { videoCodec = codec; return codec; }
+        return tryOne();
+      });
+    };
+    return tryOne();
+  }
+  // frame i shows at i / fps; frames are drawn as fast as the device can, not in real time (the app does the same).
+  // Mediabunny's CanvasSource feeds the WebCodecs encoder and waits on it the way each browser needs (iOS Safari's
+  // encoder holds frames until more arrive, so a plain queue-size wait stalls there).
+  function encodeWebCodecs(onProgress, isCancelled) {
+    return Promise.all([import(MEDIABUNNY), pickCodec()]).then(function (got) {
+      var mb = got[0], p = posterCanvas();
+      // iOS Safari's encoder stops taking frames from a canvas that isn't in the document; keep it in, out of sight
+      p.c.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;pointer-events:none';
+      p.c.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(p.c);
+      var output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() });
+      var source = new mb.CanvasSource(p.c, { codec: 'avc', fullCodecString: videoCodec, bitrate: VIDEO.BITRATE, keyFrameInterval: 1 });
+      output.addVideoTrack(source, { frameRate: VIDEO.FPS });
+      var i = 0, dt = 1 / VIDEO.FPS;
+      var step = function () {
+        if (isCancelled()) return output.cancel().then(function () { throw cancelled(); });
+        if (i >= VIDEO.FRAMES) return;
+        drawPoster(p.g, i * dt);
+        // an encoder that stops giving frames back would leave the bar still forever: give up after 8 s
+        var timer;
+        var stalled = new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error('encoder stalled')); }, 8000); });
+        return Promise.race([source.add(i * dt, dt), stalled]).then(function () {
+          clearTimeout(timer);
+          i++;
+          onProgress(i / VIDEO.FRAMES);
+          // yield now and then so the bar paints and [취소] stays responsive
+          return i % 6 ? step() : new Promise(function (r) { setTimeout(r, 0); }).then(step);
+        });
+      };
+      var cleanup = function () { p.c.remove(); };
+      return output.start().then(step).then(function () { return output.finalize(); }).then(function () {
+        cleanup();
+        return new Blob([output.target.buffer], { type: 'video/mp4' });
+      }, function (e) { cleanup(); throw e; });
+    });
+  }
+  // fallback where WebCodecs can't encode H.264: record the canvas in real time (takes the video's length)
+  function recordRealtime(onProgress, isCancelled) {
+    return new Promise(function (resolve, reject) {
+      var p = posterCanvas();
+      drawPoster(p.g, 0);
+      var type = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1') ? 'video/mp4;codecs=avc1' : 'video/mp4';
+      var rec = new MediaRecorder(p.c.captureStream(VIDEO.FPS), { mimeType: type, videoBitsPerSecond: VIDEO.BITRATE });
+      var chunks = [], t0 = 0, stopped = false;
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onerror = function (e) { reject(e.error || new Error('recorder')); };
+      rec.onstop = function () {
+        if (isCancelled()) return reject(cancelled());
+        resolve(new Blob(chunks, { type: 'video/mp4' }));
+      };
+      var tick = function (now) {
+        if (stopped) return;
+        if (isCancelled()) { stopped = true; rec.stop(); return; }
+        var s = (now - t0) / 1000;
+        drawPoster(p.g, Math.min(s, VIDEO.DURATION));
+        onProgress(Math.min(1, s / VIDEO.DURATION));
+        if (s >= VIDEO.DURATION + 0.1) { stopped = true; rec.stop(); return; }
+        requestAnimationFrame(tick);
+      };
+      rec.start();
+      requestAnimationFrame(function (now) { t0 = now; tick(now); });
+    });
+  }
+
+  // progress dialog → the save or send button (the share sheet needs a fresh tap after the wait)
+  var job = null;
+  function videoFlow(kind) {
+    if (!videoEngine || job) return;
+    var me = { cancelled: false };
+    job = me;
+    var box = $('videoProgress'), bar = $('videoBar'), go = $('videoGo');
+    var fill = function (f) { bar.firstChild.style.width = (f * 100).toFixed(1) + '%'; bar.setAttribute('aria-valuenow', String(Math.round(f * 100))); };
+    fill(0);
+    $('videoProgressTitle').textContent = T.video_progress;
+    go.hidden = true; go.textContent = kind === 'save' ? T.save_video : T.share_video;
+    // a cached video is ready at once: no dialog, the tap that asked for it hands it over
+    var shown = false, showT = setTimeout(function () { shown = true; box.hidden = false; $('videoCancel').focus({ preventScroll: true }); }, 120);
+    var t0 = performance.now();
+    makeVideo(fill, function () { return me.cancelled; }).then(function (r) {
+      clearTimeout(showT);
+      if (me.cancelled) return;
+      var file = new File([r.blob], VIDEO_FILE, { type: 'video/mp4' });
+      var stillActive = navigator.userActivation ? navigator.userActivation.isActive : !shown;
+      var hand = function () { closeProgress(); handOver(kind, file, r.cached, Math.round(performance.now() - t0)); };
+      if (!isIOS && kind === 'save') return hand();         // a download needs no fresh tap
+      if (!shown && stillActive) return hand();
+      fill(1);
+      $('videoProgressTitle').textContent = T.video_ready;
+      box.hidden = false; go.hidden = false;
+      go.onclick = hand;
+      go.focus({ preventScroll: true });
+    }, function (e) {
+      clearTimeout(showT);
+      closeProgress();
+      if (me.cancelled || (e && e.name === 'AbortError')) return;
+      track('word_card_video_failed', { engine: videoEngine, stage: 'make', reason: String((e && (e.name || e.message)) || 'error').slice(0, 40) });
+      toast(T.save_failed);
+    });
+  }
+  function closeProgress() { $('videoProgress').hidden = true; $('videoGo').onclick = null; job = null; }
+  function handOver(kind, file, cached, ms) {
+    var extra = { format: 'video', engine: videoEngine, cached: cached ? 1 : 0 };
+    var failed = function (e) {
+      if (e && e.name === 'AbortError') return;   // the person closed the share sheet
+      track('word_card_video_failed', { engine: videoEngine, stage: kind, reason: String((e && e.name) || 'error').slice(0, 40) });
+      toast(T.save_failed);
+    };
+    if (kind === 'save') {
+      if (isIOS) {
+        navigator.share({ files: [file] }).then(function () { extra.method = 'share_sheet'; track('word_card_save', extra); }, failed);
+      } else {
+        var url = URL.createObjectURL(file);
+        download(url, VIDEO_FILE);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        extra.method = 'download'; track('word_card_save', extra);
+      }
+    } else {
+      navigator.share({ files: [file], text: T.share_text + '\n' + SHARE_URL }).then(function () {}, failed);
+      extra.method = 'video'; track('word_card_share', extra);
+    }
+  }
+
+  // [저장]·[공유] choice sheet (app F-word-card-save-share): image or video
+  var chooseKind = '';
+  function openChooser(kind) {
+    chooseKind = kind;
+    var save = kind === 'save';
+    $('chooserTitle').textContent = save ? T.save : T.share_sheet_title;
+    $('chooserSub').textContent = save ? '' : T.share_sheet_subtitle;
+    // the image detail names Photos only where the image goes there (iOS); elsewhere it is a download
+    var imgDetail = save ? (isIOS ? T.save_image_detail : T.save_image_detail.split(' · ')[0]) : T.share_image_detail;
+    var rows = [[$('chooseImage'), save ? T.save_image : T.share_image, imgDetail],
+      [$('chooseVideo'), save ? T.save_video : T.share_video, save ? T.save_video_detail : T.share_video_detail]];
+    rows.forEach(function (r) { r[0].firstChild.textContent = r[1]; r[0].lastChild.textContent = r[2]; });
+    lastFocus = document.activeElement;
+    var sh = $('chooser');
+    $('scrim').hidden = false; sh.hidden = false;
+    requestAnimationFrame(function () { $('scrim').classList.add('open'); sh.classList.add('open'); });
+    $('chooseImage').focus({ preventScroll: true });
+  }
+  function closeChooser(keepFocus) {
+    var sh = $('chooser');
+    $('scrim').classList.remove('open'); sh.classList.remove('open');
+    setTimeout(function () { if (!sh.classList.contains('open')) { sh.hidden = true; if ($('sheet').hidden) $('scrim').hidden = true; } }, REDUCE ? 0 : 380);
+    if (!keepFocus && lastFocus) lastFocus.focus({ preventScroll: true });
+  }
+  function onSave() {
+    if (!POSTER.url) return;
+    if (videoEngine) openChooser('save'); else saveImage();
   }
   function copyLink() {
     var done = function () { toast(T.copied); };
@@ -622,14 +964,17 @@
     var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
     ta.remove(); return ok;
   }
+  function shareImage() {
+    track('word_card_share', { method: 'image', format: 'image' });
+    navigator.share({ files: [POSTER.file], text: T.share_text + '\n' + SHARE_URL }).catch(function () {});
+  }
   function onShare() {
     var text = T.share_text;
     if (!isPhone) {
       track('word_card_share', { method: 'copy' });
       copyLink();
     } else if (canShareFile()) {
-      track('word_card_share', { method: 'image' });
-      navigator.share({ files: [POSTER.file], text: text + '\n' + SHARE_URL }).catch(function () {});
+      if (videoEngine) openChooser('share'); else shareImage();
     } else if (navigator.share && !isInApp) {
       track('word_card_share', { method: 'link' });
       navigator.share({ title: T.page_title, text: text, url: SHARE_URL }).catch(function () {});
@@ -699,15 +1044,25 @@
     $('receive').addEventListener('click', receive);
     $('save').addEventListener('click', onSave);
     $('share').addEventListener('click', onShare);
+    $('chooseImage').addEventListener('click', function () { var k = chooseKind; closeChooser(true); if (k === 'save') saveImage(); else shareImage(); });
+    $('chooseVideo').addEventListener('click', function () { var k = chooseKind; closeChooser(true); videoFlow(k); });
+    $('chooserCancel').addEventListener('click', function () { closeChooser(); });
+    $('videoCancel').addEventListener('click', function () { if (job) job.cancelled = true; closeProgress(); });
     $('keep').addEventListener('click', openSheet);
+    // where this browser can't make the video (riley, item 135) the hint opens the same install sheet, so its store
+    // buttons send store_click
+    $('videoHintApp').addEventListener('click', openSheet);
+    probeVideo().then(setVideoSupport, function () { setVideoSupport(''); });
     $('sheetClose').addEventListener('click', closeSheet);
-    $('scrim').addEventListener('click', closeSheet);
+    $('scrim').addEventListener('click', function () { if (!$('chooser').hidden) closeChooser(); else closeSheet(); });
     $('storeIos').addEventListener('click', function () { track('store_click', { store: 'ios' }); });
     $('storeAndroid').addEventListener('click', function () { track('store_click', { store: 'android' }); });
     $('overlayClose').addEventListener('click', function () { $('overlay').hidden = true; });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (!$('overlay').hidden) $('overlay').hidden = true;
+      else if (!$('videoProgress').hidden) { if (job) job.cancelled = true; closeProgress(); }
+      else if (!$('chooser').hidden) closeChooser();
       else if (!$('sheet').hidden) closeSheet();
     });
     window.addEventListener('resize', onWindowResize);

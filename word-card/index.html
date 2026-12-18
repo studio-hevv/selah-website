@@ -41,7 +41,7 @@
       if (/^(en|es|pt-br)$/.test(target)) location.replace('/' + target + '/word-card/' + location.search);
     })();
   </script>
-  <link rel="stylesheet" href="/assets/word-card/word-card.css?v=20261218b" />
+  <link rel="stylesheet" href="/assets/word-card/word-card.css?v=20261218c" />
 </head>
 <body>
   <div class="app" id="app" data-view="receive">
@@ -73,6 +73,7 @@
             <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>저장</span></button>
             <button class="btn ghost" id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg><span>공유</span></button>
           </div>
+          <p class="video-hint" id="videoHint" hidden>영상 저장은 셀라 앱에서 할 수 있어요. <button type="button" id="videoHintApp">앱 받기</button></p>
           <button class="btn primary" id="keep" type="button">이 말씀 1년 동안 간직하기</button>
           <p class="attribution" id="attribution">성경전서 개역한글판 © 대한성서공회(1961)</p>
         </div>
@@ -109,6 +110,26 @@
     </div>
   </section>
 
+  <section class="sheet choose" id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooserTitle" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="chooserTitle"></h2>
+    <p class="choose-sub" id="chooserSub"></p>
+    <button class="choice" id="chooseImage" type="button"><b></b><small></small></button>
+    <button class="choice" id="chooseVideo" type="button"><b></b><small></small></button>
+    <button class="btn ghost" id="chooserCancel" type="button">취소</button>
+  </section>
+
+  <div class="progress" id="videoProgress" role="dialog" aria-modal="true" aria-labelledby="videoProgressTitle" hidden>
+    <div class="progress-box">
+      <p id="videoProgressTitle">영상을 만들고 있어요</p>
+      <div class="bar" role="progressbar" aria-labelledby="videoProgressTitle" aria-valuemin="0" aria-valuemax="100" id="videoBar"><i></i></div>
+      <div class="progress-actions">
+        <button class="btn ghost" id="videoCancel" type="button">취소</button>
+        <button class="btn primary" id="videoGo" type="button" hidden></button>
+      </div>
+    </div>
+  </div>
+
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
     <img id="overlayImg" alt="2027 말씀 카드 이미지" />
     <p>이미지를 길게 눌러 사진에 저장하세요.</p>
@@ -119,7 +140,7 @@
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script id="config" type="application/json">{"lang": "ko", "year": "2027", "url": "https://selah.studio-hevv.com/word-card/", "data": "/assets/word-card/data/ko.json?v=20261218b", "attribution": "개역한글 © 대한성서공회", "copy": {"page_title": "2027년 말씀 카드 받기 · 셀라", "og_title": "2027년 말씀 카드 받기 · 셀라", "description": "이름을 쓰고 2027년 한 해 동안 붙들 말씀을 받아요.", "title_before": "", "title_after": "님의 2027년 말씀 카드", "name_placeholder": "이름", "intro": "한 해 동안 붙들 주님의 말씀 한 구절을 받아 보세요", "receive": "말씀 받기", "card_title_name": "{name}님의 2027 말씀 카드", "card_title": "2027 말씀 카드", "save": "저장", "share": "공유", "keep": "이 말씀 1년 동안 간직하기", "sheet_app_name": "셀라 Selah", "sheet_app_subtitle": "예배 말씀 노트", "sheet_headline": ["나만의 설교 노트 셀라에서", "이 말씀을 1년 동안 간직해요"], "sheet_home_label": "셀라 홈", "sheet_intro": "셀라는 들은 말씀을 기록하는 예배 노트예요.", "features": [["말씀 카드", "받은 말씀을 홈에 1년 동안"], ["예배 노트", "매주 설교를 차곡차곡 기록"], ["성경 본문", "노트 옆에서 바로 펼쳐 보기"], ["다짐 위젯", "실천 다짐을 홈 화면에서"]], "store_ios": "App Store에서 무료로 받기", "store_android": "Google Play에서 무료로 받기", "close": "닫기", "store_qr": "폰 카메라로 QR을 찍으면 스토어가 열려요.", "pc_note": "폰에서 셀라를 받아 이 말씀을 간직해요", "share_text": "2027년 말씀 카드를 받았어요. 앱 설치 없이 나만의 한 해 말씀을 받아 보세요.", "copied": "링크를 복사했어요", "save_hint": "이미지를 길게 눌러 사진에 저장하세요.", "download": "이미지 내려받기", "name_hint": "이름은 2~10자로 써 주세요.", "image_alt": "2027 말씀 카드 이미지", "stage_label": "셀라 마크", "bridge": "받은 말씀으로 하나뿐인 빛을 그리고 있어요", "bridge_name": "{name}님에게 주신 말씀으로 하나뿐인 빛을 그리고 있어요", "a11y_theme": "밝은 화면과 어두운 화면 바꾸기"}}</script>
-  <script src="/assets/word-card/word-card.js?v=20261218b" defer></script>
+  <script id="config" type="application/json">{"lang": "ko", "year": "2027", "url": "https://selah.studio-hevv.com/word-card/", "data": "/assets/word-card/data/ko.json?v=20261218c", "attribution": "개역한글 © 대한성서공회", "copy": {"page_title": "2027년 말씀 카드 받기 · 셀라", "og_title": "2027년 말씀 카드 받기 · 셀라", "description": "이름을 쓰고 2027년 한 해 동안 붙들 말씀을 받아요.", "title_before": "", "title_after": "님의 2027년 말씀 카드", "name_placeholder": "이름", "intro": "한 해 동안 붙들 주님의 말씀 한 구절을 받아 보세요", "receive": "말씀 받기", "card_title_name": "{name}님의 2027 말씀 카드", "card_title": "2027 말씀 카드", "save": "저장", "share": "공유", "keep": "이 말씀 1년 동안 간직하기", "sheet_app_name": "셀라 Selah", "sheet_app_subtitle": "예배 말씀 노트", "sheet_headline": ["나만의 설교 노트 셀라에서", "이 말씀을 1년 동안 간직해요"], "sheet_home_label": "셀라 홈", "sheet_intro": "셀라는 들은 말씀을 기록하는 예배 노트예요.", "features": [["말씀 카드", "받은 말씀을 홈에 1년 동안"], ["예배 노트", "매주 설교를 차곡차곡 기록"], ["성경 본문", "노트 옆에서 바로 펼쳐 보기"], ["다짐 위젯", "실천 다짐을 홈 화면에서"]], "store_ios": "App Store에서 무료로 받기", "store_android": "Google Play에서 무료로 받기", "close": "닫기", "store_qr": "폰 카메라로 QR을 찍으면 스토어가 열려요.", "pc_note": "폰에서 셀라를 받아 이 말씀을 간직해요", "share_text": "2027년 말씀 카드를 받았어요. 앱 설치 없이 나만의 한 해 말씀을 받아 보세요.", "copied": "링크를 복사했어요", "save_hint": "이미지를 길게 눌러 사진에 저장하세요.", "save_image": "이미지로 저장", "save_image_detail": "세로 9:16 · 사진 앱에 저장", "save_video": "영상으로 저장", "save_video_detail": "받는 순간을 담은 영상", "share_sheet_title": "친구에게 공유", "share_sheet_subtitle": "친구도 앱 설치 없이 2027년의 말씀을 받을 수 있어요.", "share_image": "이미지로 보내기", "share_image_detail": "카드 이미지와 받기 링크를 함께 보내요", "share_video": "영상으로 보내기", "share_video_detail": "받는 순간을 담은 영상과 받기 링크", "video_progress": "영상을 만들고 있어요", "video_ready": "영상이 준비됐어요", "saved_video": "영상을 저장했어요.", "save_failed": "저장하지 못했어요. 다시 시도해 주세요.", "cancel": "취소", "video_hint": "영상 저장은 셀라 앱에서 할 수 있어요.", "video_hint_link": "앱 받기", "download": "이미지 내려받기", "name_hint": "이름은 2~10자로 써 주세요.", "image_alt": "2027 말씀 카드 이미지", "stage_label": "셀라 마크", "bridge": "받은 말씀으로 하나뿐인 빛을 그리고 있어요", "bridge_name": "{name}님에게 주신 말씀으로 하나뿐인 빛을 그리고 있어요", "a11y_theme": "밝은 화면과 어두운 화면 바꾸기"}}</script>
+  <script src="/assets/word-card/word-card.js?v=20261218c" defer></script>
 </body>
 </html>

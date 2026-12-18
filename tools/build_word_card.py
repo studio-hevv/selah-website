@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261218b'
+ASSET_VERSION = '20261218c'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -92,6 +92,15 @@ COPY = {
         'share_text': f'{YEAR}년 말씀 카드를 받았어요. 앱 설치 없이 나만의 한 해 말씀을 받아 보세요.',
         'copied': '링크를 복사했어요',  # agent
         'save_hint': '이미지를 길게 눌러 사진에 저장하세요.',  # agent
+        # save/share choice and video (app strings word_card_save_*, word_card_share_*, word_card_video_progress; SEL-1398 wording without the length)
+        'save_image': '이미지로 저장', 'save_image_detail': '세로 9:16 · 사진 앱에 저장',
+        'save_video': '영상으로 저장', 'save_video_detail': '받는 순간을 담은 영상',
+        'share_sheet_title': '친구에게 공유', 'share_sheet_subtitle': f'친구도 앱 설치 없이 {YEAR}년의 말씀을 받을 수 있어요.',
+        'share_image': '이미지로 보내기', 'share_image_detail': '카드 이미지와 받기 링크를 함께 보내요',
+        'share_video': '영상으로 보내기', 'share_video_detail': '받는 순간을 담은 영상과 받기 링크',
+        'video_progress': '영상을 만들고 있어요', 'video_ready': '영상이 준비됐어요',  # video_ready: agent
+        'saved_video': '영상을 저장했어요.', 'save_failed': '저장하지 못했어요. 다시 시도해 주세요.', 'cancel': '취소',
+        'video_hint': '영상 저장은 셀라 앱에서 할 수 있어요.', 'video_hint_link': '앱 받기',  # riley (item 135): shown only where the browser can't make the video
         'download': '이미지 내려받기',  # agent
         'name_hint': '이름은 2~10자로 써 주세요.',  # agent
         'image_alt': f'{YEAR} 말씀 카드 이미지',  # agent
@@ -123,6 +132,14 @@ COPY = {
         'share_text': f'I got my {YEAR} Word Card. Get yours too, no app needed.',
         'copied': 'Link copied',
         'save_hint': 'Press and hold the image to save it.',
+        'save_image': 'Save as image', 'save_image_detail': 'Portrait 9:16 · saved to Photos',
+        'save_video': 'Save as video', 'save_video_detail': 'A video of the moment you got it',
+        'share_sheet_title': 'Share with a friend', 'share_sheet_subtitle': f'Your friend can get their {YEAR} verse too, no app needed.',
+        'share_image': 'Send as image', 'share_image_detail': 'Sends the card image with a link to get a verse',
+        'share_video': 'Send as video', 'share_video_detail': 'The video with a link to get a verse',
+        'video_progress': 'Making the video', 'video_ready': 'Your video is ready',
+        'saved_video': 'Video saved', 'save_failed': "Couldn't save. Try again.", 'cancel': 'Cancel',
+        'video_hint': 'To save as a video, use the Selah app.', 'video_hint_link': 'Get the App',  # riley (item 135): shown only where the browser can't make the video
         'download': 'Download Image',
         'name_hint': 'Use 2 to 10 characters for your name.',
         'image_alt': f'{YEAR} Word Card image',
@@ -155,6 +172,14 @@ COPY = {
         'share_text': f'Recibí mi Tarjeta de la Palabra para {YEAR}. Recibe la tuya sin instalar nada.',
         'copied': 'Enlace copiado',
         'save_hint': 'Mantén presionada la imagen para guardarla.',
+        'save_image': 'Guardar como imagen', 'save_image_detail': 'Vertical 9:16 · se guarda en Fotos',
+        'save_video': 'Guardar como video', 'save_video_detail': 'Un video del momento en que la recibiste',
+        'share_sheet_title': 'Compartir con un amigo', 'share_sheet_subtitle': f'Tu amigo también puede recibir su palabra para {YEAR} sin instalar ninguna app.',
+        'share_image': 'Enviar como imagen', 'share_image_detail': 'Envía la imagen de la tarjeta con un enlace para recibir una palabra',
+        'share_video': 'Enviar como video', 'share_video_detail': 'El video con un enlace para recibir una palabra',
+        'video_progress': 'Creando el video', 'video_ready': 'Tu video está listo',
+        'saved_video': 'Video guardado', 'save_failed': 'No se pudo guardar. Inténtalo de nuevo.', 'cancel': 'Cancelar',
+        'video_hint': 'Para guardar como video, usa la app Selah.', 'video_hint_link': 'Descargar la app',  # riley (item 135): shown only where the browser can't make the video
         'download': 'Descargar imagen',
         'name_hint': 'Escribe un nombre de 2 a 10 caracteres.',
         'image_alt': f'Imagen de la tarjeta de la Palabra para {YEAR}',
@@ -187,6 +212,14 @@ COPY = {
         'share_text': f'Recebi meu Cartão da Palavra para {YEAR}. Receba o seu sem instalar nada.',
         'copied': 'Link copiado',
         'save_hint': 'Toque e segure a imagem para salvá-la.',
+        'save_image': 'Salvar como imagem', 'save_image_detail': 'Vertical 9:16 · salva no app Fotos',
+        'save_video': 'Salvar como vídeo', 'save_video_detail': 'Um vídeo do momento em que você recebeu',
+        'share_sheet_title': 'Compartilhar com um amigo', 'share_sheet_subtitle': f'Seu amigo também pode receber a palavra dele para {YEAR} sem instalar nenhum app.',
+        'share_image': 'Enviar como imagem', 'share_image_detail': 'Envia a imagem do cartão com um link para receber uma palavra',
+        'share_video': 'Enviar como vídeo', 'share_video_detail': 'O vídeo com um link para receber uma palavra',
+        'video_progress': 'Criando o vídeo', 'video_ready': 'Seu vídeo está pronto',
+        'saved_video': 'Vídeo salvo', 'save_failed': 'Não foi possível salvar. Tente novamente.', 'cancel': 'Cancelar',
+        'video_hint': 'Para salvar como vídeo, use o app Selah.', 'video_hint_link': 'Baixar o app',  # riley (item 135): shown only where the browser can't make the video
         'download': 'Baixar imagem',
         'name_hint': 'Use de 2 a 10 caracteres no nome.',
         'image_alt': f'Imagem do cartão da Palavra para {YEAR}',
@@ -362,6 +395,7 @@ def page(lang):
             <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>{e(c['save'])}</span></button>
             <button class="btn ghost" id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg><span>{e(c['share'])}</span></button>
           </div>
+          <p class="video-hint" id="videoHint" hidden>{e(c['video_hint'])} <button type="button" id="videoHintApp">{e(c['video_hint_link'])}</button></p>
           <button class="btn primary" id="keep" type="button">{e(c['keep'])}</button>
           {attr_html}
         </div>
@@ -397,6 +431,26 @@ def page(lang):
       <p>{e(c['store_qr'])}</p>
     </div>
   </section>
+
+  <section class="sheet choose" id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooserTitle" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="chooserTitle"></h2>
+    <p class="choose-sub" id="chooserSub"></p>
+    <button class="choice" id="chooseImage" type="button"><b></b><small></small></button>
+    <button class="choice" id="chooseVideo" type="button"><b></b><small></small></button>
+    <button class="btn ghost" id="chooserCancel" type="button">{e(c['cancel'])}</button>
+  </section>
+
+  <div class="progress" id="videoProgress" role="dialog" aria-modal="true" aria-labelledby="videoProgressTitle" hidden>
+    <div class="progress-box">
+      <p id="videoProgressTitle">{e(c['video_progress'])}</p>
+      <div class="bar" role="progressbar" aria-labelledby="videoProgressTitle" aria-valuemin="0" aria-valuemax="100" id="videoBar"><i></i></div>
+      <div class="progress-actions">
+        <button class="btn ghost" id="videoCancel" type="button">{e(c['cancel'])}</button>
+        <button class="btn primary" id="videoGo" type="button" hidden></button>
+      </div>
+    </div>
+  </div>
 
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
     <img id="overlayImg" alt="{e(c['image_alt'])}" />

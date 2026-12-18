@@ -70,6 +70,40 @@ UNCHANGED = [(402, 874), (440, 956), (412, 915)]
 ANDROID_UA = ('Mozilla/5.0 (Linux; Android 15; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) '
               'Chrome/131.0 Mobile Safari/537.36')
 
+
+def mp4_info(data):
+    """Brand, video size, codec, track and sample count and duration of an MP4 (enough to check the saved video)."""
+    import struct
+    out = {'tracks': 0, 'brand_ok': data[4:8] == b'ftyp'}
+
+    def walk(buf):
+        i = 0
+        while i + 8 <= len(buf):
+            size, kind = struct.unpack('>I4s', buf[i:i + 8])
+            if size < 8:
+                break
+            body = buf[i + 8:i + size]
+            if kind in (b'moov', b'trak', b'mdia', b'minf', b'stbl'):
+                if kind == b'trak':
+                    out['tracks'] += 1
+                walk(body)
+            elif kind == b'mvhd':
+                if body[0] == 0:
+                    ts, dur = struct.unpack('>II', body[12:20])
+                else:
+                    ts, dur = struct.unpack('>IQ', body[20:32])
+                out['seconds'] = dur / ts
+            elif kind == b'tkhd':
+                w, h = struct.unpack('>II', body[-8:])
+                out['width'], out['height'] = w >> 16, h >> 16
+            elif kind == b'stsd':
+                out['codec'] = body[12:16].decode()
+            elif kind == b'stsz':
+                out['samples'] = struct.unpack('>I', body[8:12])[0]
+            i += size
+    walk(data)
+    return out
+
 FIRST = '''() => {
   const b = document.getElementById('receive').getBoundingClientRect();
   const s = document.getElementById('stage').getBoundingClientRect();
@@ -210,6 +244,146 @@ class WordCardBrowserTests(unittest.TestCase):
                     for state, b in states.items():
                         with self.subTest(engine=engine, lang=lang or 'ko', size=f'{w}x{h}', state=state):
                             self.assertLessEqual(max(b.values()) - min(b.values()), 1, b)
+
+    def _result_page(self, browser, size, ua, lang='', downloads=False):
+        ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, user_agent=ua, locale='ko-KR',
+                                  accept_downloads=downloads)
+        ctx.route(lambda url: 'google' in url, lambda r: r.abort())
+        ctx.add_init_script("localStorage.setItem('selah.wordCard.lang', %r);"
+                            "localStorage.setItem('selah.wordCard.2027', '{\"b\":19,\"c\":23,\"v\":4,\"name\":\"은혜\"}')"
+                            % (lang.strip('/') or 'ko'))
+        page = ctx.new_page()
+        page.goto(f'http://127.0.0.1:{self.port}/{lang}word-card/', wait_until='load')
+        page.wait_for_function('document.getElementById("app").dataset.view === "result"')
+        page.wait_for_timeout(1500)
+        return page
+
+    def test_result_says_video_is_saved_in_the_app_where_the_browser_cannot_make_it(self):
+        # riley (item 135): where the browser can't make the video (in-app browsers such as KakaoTalk), a line under
+        # [저장] points to the app and opens the install sheet, whose store buttons send store_click; [저장] saves the
+        # image as before (no image/video choice)
+        HINT = '''() => { const h = document.getElementById('videoHint'), r = h.getBoundingClientRect();
+          const pair = document.querySelector('.pair').getBoundingClientRect(), keep = document.getElementById('keep').getBoundingClientRect();
+          return {text: h.innerText.trim(), visible: !!(r.width && r.height) && getComputedStyle(h).visibility !== 'hidden',
+                  below_save: r.top >= pair.bottom - 1, above_keep: r.bottom <= keep.top + 1,
+                  opacity: getComputedStyle(h.closest('.bottom')).opacity}; }'''
+        for engine in ['chromium', 'webkit']:
+            for lang in ['', 'en/', 'es/', 'pt-br/']:
+                for size, ua, store in [((390, 844), IPHONE_UA + ' KAKAOTALK 10.8.5', 'ios'),
+                                        ((412, 915), ANDROID_UA + ' KAKAOTALK 2508350', 'android')]:
+                    browser = getattr(self.pw, engine).launch()
+                    try:
+                        page = self._result_page(browser, size, ua, lang)
+                        m = page.evaluate(HINT)
+                        page.click('#save')
+                        page.wait_for_timeout(400)
+                        chooser = page.evaluate("!document.getElementById('chooser').hidden")
+                        overlay = page.evaluate("!document.getElementById('overlay').hidden")
+                        page.click('#overlayClose')
+                        page.click('#videoHintApp')
+                        page.wait_for_function('!document.getElementById("sheet").hidden')
+                        sid = 'storeIos' if store == 'ios' else 'storeAndroid'
+                        page.evaluate("document.getElementById(%r).addEventListener('click', e => e.preventDefault())" % sid)
+                        page.click('#' + sid)
+                        events = page.evaluate("dataLayer.filter(a => a[0] === 'event').map(a => [a[1], a[2] && (a[2].store || a[2].format)])")
+                    finally:
+                        browser.close()
+                    with self.subTest(engine=engine, lang=lang or 'ko', store=store):
+                        self.assertTrue(m['visible'], m)
+                        self.assertEqual(m['opacity'], '1')
+                        self.assertTrue(m['text'])
+                        self.assertTrue(m['below_save'] and m['above_keep'], m)
+                        self.assertFalse(chooser)
+                        self.assertTrue(overlay)
+                        self.assertIn(['word_card_save', 'image'], events)
+                        self.assertIn(['store_click', store], events)
+
+    def test_save_video_makes_the_apps_mp4_and_reuses_it(self):
+        # F-word-card-save-share "영상": [저장] → 이미지/영상. The video is 1080×1920, 30 fps, H.264 MP4 without sound, as
+        # long as the app's (VIDEO.DURATION). The same name and verse saved again comes from IndexedDB, byte for byte.
+        # Needs Google Chrome (Playwright's own Chromium has no H.264 encoder); skipped without it.
+        try:
+            browser = self.pw.chromium.launch(channel='chrome')
+        except Exception as e:  # pragma: no cover
+            self.skipTest(f'Google Chrome not available: {e}')
+        try:
+            page = self._result_page(browser, (1280, 800), MAC_UA, downloads=True)
+            page.wait_for_function("document.getElementById('videoHint').hidden")
+            frames = page.evaluate("document.querySelectorAll('#chooser .choice').length")
+            page.click('#save')
+            page.wait_for_function("!document.getElementById('chooser').hidden")
+            rows = page.evaluate("[...document.querySelectorAll('#chooser .choice b')].map(b => b.textContent)")
+            with page.expect_download(timeout=120000) as d:
+                page.click('#chooseVideo')
+            data = Path(d.value.path()).read_bytes()
+            name = d.value.suggested_filename
+            page.wait_for_timeout(300)
+            first = page.evaluate("dataLayer.filter(a => a[0] === 'event' && a[1] === 'word_card_save').map(a => a[2])")
+            page.reload(wait_until='load')
+            page.wait_for_function('document.getElementById("app").dataset.view === "result"')
+            page.wait_for_function("document.getElementById('videoHint').hidden")
+            page.click('#save')
+            page.wait_for_function("!document.getElementById('chooser').hidden")
+            with page.expect_download(timeout=5000) as d2:
+                page.click('#chooseVideo')
+            again = Path(d2.value.path()).read_bytes()
+            page.wait_for_timeout(300)
+            second = page.evaluate("dataLayer.filter(a => a[0] === 'event' && a[1] === 'word_card_save').map(a => a[2])")
+        finally:
+            browser.close()
+        self.assertEqual(frames, 2)
+        self.assertEqual(rows, ['이미지로 저장', '영상으로 저장'])
+        self.assertEqual(name, 'selah-word-card-2027.mp4')
+        info = mp4_info(data)
+        self.assertTrue(info['brand_ok'])
+        self.assertEqual((info['width'], info['height']), (1080, 1920))
+        self.assertEqual(info['codec'], 'avc1')
+        self.assertEqual(info['tracks'], 1)   # no sound
+        # the app's 1.12.1 length: five ambient periods, 40/3 s, frames 0..400
+        self.assertEqual(info['samples'], 401)
+        self.assertAlmostEqual(info['seconds'], 401 / 30, delta=0.05)
+        self.assertEqual(again, data)
+        self.assertEqual((first[-1]['format'], first[-1]['cached'], first[-1]['method']), ('video', 0, 'download'))
+        self.assertEqual((second[-1]['format'], second[-1]['cached']), ('video', 1))
+
+    def test_video_falls_back_to_a_profile_that_gives_frames_back(self):
+        # An iOS 27.2 simulator said yes to H.264 Main and High at 1080×1920 but gave no frame back after the fourth, so
+        # the video stopped at frame 4. Here High and Main take frames and never return any; the video must still be
+        # made, with Baseline. Needs Google Chrome (H.264 encoder); skipped without it.
+        STUB = '''(() => {
+          const Real = window.VideoEncoder;
+          window.VideoEncoder = class extends Real {
+            constructor(init) { const box = {mute: false}; super({output: (c, m) => { if (!box.mute) init.output(c, m); }, error: init.error}); this._box = box; }
+            configure(cfg) { this._box.mute = /^avc1\\.(64|4d)/.test(cfg.codec); return super.configure(cfg); }
+          };
+          window.VideoEncoder.isConfigSupported = Real.isConfigSupported.bind(Real);
+        })();'''
+        try:
+            browser = self.pw.chromium.launch(channel='chrome')
+        except Exception as e:  # pragma: no cover
+            self.skipTest(f'Google Chrome not available: {e}')
+        try:
+            ctx = browser.new_context(viewport={'width': 1280, 'height': 800}, user_agent=MAC_UA, locale='ko-KR',
+                                      accept_downloads=True)
+            ctx.route(lambda url: 'google' in url, lambda r: r.abort())
+            ctx.add_init_script(STUB)
+            ctx.add_init_script("localStorage.setItem('selah.wordCard.lang', 'ko');"
+                                "localStorage.setItem('selah.wordCard.2027', '{\"b\":19,\"c\":23,\"v\":4,\"name\":\"\"}')")
+            page = ctx.new_page()
+            page.goto(f'http://127.0.0.1:{self.port}/word-card/', wait_until='load')
+            page.wait_for_function('document.getElementById("app").dataset.view === "result"')
+            page.wait_for_function("document.getElementById('videoHint').hidden")
+            page.wait_for_timeout(800)
+            page.click('#save')
+            page.wait_for_function("!document.getElementById('chooser').hidden")
+            with page.expect_download(timeout=120000) as d:
+                page.click('#chooseVideo')
+            data = Path(d.value.path()).read_bytes()
+        finally:
+            browser.close()
+        i = data.index(b'avcC')
+        self.assertEqual(data[i + 5], 66)   # AVCProfileIndication: Baseline
+        self.assertEqual(mp4_info(data)['samples'], 401)
 
     def test_tapping_the_name_line_focuses_the_name_field(self):
         # the enlarged mark reaches over the name field on phones; it took the taps (SEL-1340 follow-up)
