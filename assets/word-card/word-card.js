@@ -33,7 +33,7 @@
     encodeURIComponent('utm_source=web&utm_medium=word_card&utm_campaign=' + campaign);
   var SHARE_URL = CFG.url + '?src=wordcard-web-share';
 
-  // ---------- analytics (visit, receive, share, store click only) ----------
+  // ---------- analytics (visit, receive, card view, save, share, store click only) ----------
   // Selah GA4 property 542037258, web stream "셀라 웹사이트" (stream 16540988137).
   // Parameters: page language, link source, platform. Never the name, the verse or its book/chapter/verse.
   var GA_ID = 'G-69YF2M1409';
@@ -314,11 +314,12 @@
     var g = bgCtx; g.clearRect(0, 0, vw, vh);
     var sr = stage.getBoundingClientRect();
     var cx = sr.left + sr.width * CX / W, cy = sr.top + sr.height * CY / H;
-    var hole = sr.width * (wide() ? 0.5 : 0.34);       // keep the mark itself clean
     var far = Math.max(Math.hypot(cx, cy), Math.hypot(vw - cx, cy), Math.hypot(cx, vh - cy), Math.hypot(vw - cx, vh - cy));
     var R = Math.max(vw, vh) * 0.42;
     // the field sits on the mark's own dot grid (every 2nd point), so its dots line up with the mark's and never fall between them
-    var MARK_ZOOM = wide() ? 1.32 : 1.15, k = sr.width / W * MARK_ZOOM;
+    // the mark's zoom over its box (word-card.css): 1.32 two columns, 1.15 one column from 600px, none on phones
+    var MARK_ZOOM = wide() ? 1.32 : window.innerWidth >= 600 ? 1.15 : 1, k = sr.width / W * MARK_ZOOM;
+    var hole = k * W * (wide() ? 0.5 / 1.32 : 0.34 / 1.15);   // keep the mark itself clean (mark units 136.4 / 106.4)
     // phones: every 3rd grid point, sparser (owner 2026-12-16 "모바일에선 점이 좀 징그럽다 더 간격 띄워도")
     var P = PITCH * (wide() ? 2 : 3) * k, rmax = PITCH * k * (wide() ? 0.3 : 0.42);
     var ox = sr.left + sr.width / 2 + (PITCH / 2 - W / 2) * k, oy = sr.top + sr.height / 2 + (PITCH / 2 - H / 2) * k;
@@ -401,8 +402,10 @@
     return true;
   }
 
+  var viewFrom = '';
   function showResult(animate) {
     REVEAL_ON = true;
+    viewFrom = animate ? 'reveal' : 'reopen';
     introEl.hidden = true; resultEl.hidden = false;
     app.dataset.view = 'result';
     $('cardTitle').textContent = cardTitle(S.name);
@@ -443,6 +446,8 @@
   });
   function finish() {
     if (phase !== 'done') phase = 'done';
+    // the finished card is on screen: after the reveal, or on a return visit that shows the stored verse
+    if (viewFrom) { track('word_card_view', { view_from: viewFrom }); viewFrom = ''; }
     resultEl.classList.remove('revealing');
     resultEl.classList.add('done');
     readout(99, 99);
@@ -588,12 +593,13 @@
     if (!POSTER.url) return;
     if (isIOS && canShareFile()) {
       // iOS saves to Photos from the share sheet ("이미지 저장"); a download would go to Files.
-      navigator.share({ files: [POSTER.file] }).catch(function () {});
+      navigator.share({ files: [POSTER.file] }).then(function () { track('word_card_save', { method: 'share_sheet' }); }, function () {});
     } else if (!isIOS && !isInApp) {
       // Android Chrome and computers: download the PNG
       var a = document.createElement('a'); a.href = POSTER.url; a.download = 'selah-word-card-' + YEAR + '.png';
       document.body.appendChild(a); a.click(); a.remove();
-    } else showOverlay();
+      track('word_card_save', { method: 'download' });
+    } else { showOverlay(); track('word_card_save', { method: 'image_overlay' }); }
   }
   function copyLink() {
     var done = function () { toast(T.copied); };

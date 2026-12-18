@@ -165,10 +165,18 @@ button, input { font: inherit; color: inherit; }
   .stage canvas { transform: scale(1.32); transform-origin: 50% 50%; }
 }
 
-/* phone draft (owner 2026-12-16 "모바일도 … 너무 빈 느낌은 안나는지"): bigger cross, and on the receive view the
+/* phone draft (owner 2026-12-16 "모바일도 … 너무 빈 느낌은 안나는지"): on the receive view the
    cross+title group sits in the middle of the space above the button instead of leaving a gap above the button */
 @media (max-width: 1023px) {
   .stage canvas { transform: scale(1.15); transform-origin: 50% 50%; }
+}
+/* phones: the mark at the app's phone size, min(window, 402) / 360 (iOS WordCardMetrics.compact, Android 1.12), not
+   enlarged past its box. Riley 2026-12-18 "웹에서 빛 이미지가 좀 확대되어보여 … 앱기준으로 맞춰줘" */
+@media (max-width: 599px) {
+  .stage { width: min(calc(100% + 40px), 402px); margin-left: 0; margin-right: 0; align-self: center; }
+  .stage canvas { transform: none; }
+}
+@media (max-width: 1023px) {
   .app[data-view="receive"] .intro { display: contents; }
   /* space above the cross : space below the text = 1 : 1.6 (the stage box already has room above the cross) */
   .app[data-view="receive"] .phone::before { content: ""; flex: 0.35 1 0; }

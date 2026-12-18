@@ -74,7 +74,8 @@ FIRST = '''() => {
   const b = document.getElementById('receive').getBoundingClientRect();
   const s = document.getElementById('stage').getBoundingClientRect();
   return {bottom: b.bottom + scrollY, ih: innerHeight, iw: innerWidth, sw: document.documentElement.scrollWidth,
-          stage: s.width, view: document.getElementById('app').dataset.view};
+          stage: s.width, view: document.getElementById('app').dataset.view,
+          zoom: getComputedStyle(document.getElementById('cv')).transform};
 }'''
 
 
@@ -175,7 +176,9 @@ class WordCardBrowserTests(unittest.TestCase):
             for w, h in UNCHANGED:
                 m = self.first_screen(engine, w, h)
                 with self.subTest(engine=engine, size=f'{w}x{h}'):
-                    self.assertAlmostEqual(m['stage'], min(w, 430), delta=1, msg='mark box shrank on a tall phone')
+                    # the app's phone size: min(window, 402) / 360 of the 360-unit frame (iOS WordCardMetrics.compact)
+                    self.assertAlmostEqual(m['stage'], min(w, 402), delta=1, msg='mark box differs from the app on a tall phone')
+                    self.assertEqual(m['zoom'], 'none', 'phone mark enlarged past its box (app draws it unscaled)')
 
     def test_reference_book_and_numbers_share_a_baseline(self):
         # Android Chrome: the system font has no Hangul, so the Korean book name is drawn in the fallback CJK font.
