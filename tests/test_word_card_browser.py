@@ -74,7 +74,8 @@ FIRST = '''() => {
   const b = document.getElementById('receive').getBoundingClientRect();
   const s = document.getElementById('stage').getBoundingClientRect();
   return {bottom: b.bottom + scrollY, ih: innerHeight, iw: innerWidth, sw: document.documentElement.scrollWidth,
-          stage: s.width, view: document.getElementById('app').dataset.view};
+          stage: s.width, view: document.getElementById('app').dataset.view,
+          zoom: getComputedStyle(document.getElementById('cv')).transform};
 }'''
 
 
@@ -175,7 +176,77 @@ class WordCardBrowserTests(unittest.TestCase):
             for w, h in UNCHANGED:
                 m = self.first_screen(engine, w, h)
                 with self.subTest(engine=engine, size=f'{w}x{h}'):
-                    self.assertAlmostEqual(m['stage'], min(w, 430), delta=1, msg='mark box shrank on a tall phone')
+                    # the app's phone size: min(window, 402) / 360 of the 360-unit frame (iOS WordCardMetrics.compact)
+                    self.assertAlmostEqual(m['stage'], min(w, 402), delta=1, msg='mark box differs from the app on a tall phone')
+                    self.assertEqual(m['zoom'], 'none', 'phone mark enlarged past its box (app draws it unscaled)')
+
+    def test_reference_book_and_numbers_share_a_baseline(self):
+        # Android Chrome: the system font has no Hangul, so the Korean book name is drawn in the fallback CJK font.
+        # Simulate it with a Latin-only first font; each readout span must keep the same baseline (<= 1px apart).
+        BASELINES = '''() => { const out = {};
+          for (const id of ['rb', 'rc', 'rcol', 'rv']) { const s = document.getElementById(id), m = document.createElement('i');
+            m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; s.appendChild(m);
+            out[id] = m.getBoundingClientRect().top; m.remove(); } return out; }'''
+        for engine in ['chromium', 'webkit']:
+            for lang in ['', 'en/', 'es/', 'pt-br/']:
+                for w, h in [(390, 844), (1280, 800)]:
+                    browser = getattr(self.pw, engine).launch()
+                    try:
+                        ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='ko-KR')
+                        ctx.route(lambda url: 'google' in url, lambda r: r.abort())
+                        ctx.add_init_script("localStorage.setItem('selah.wordCard.lang', %r)" % (lang.strip('/') or 'ko'))
+                        page = ctx.new_page()
+                        page.goto(f'http://127.0.0.1:{self.port}/{lang}word-card/', wait_until='load')
+                        page.add_style_tag(content='.readout { font-family: "Courier New", Courier, sans-serif !important; }')
+                        page.wait_for_timeout(600)
+                        page.fill('#name', '은혜')
+                        page.click('#receive')
+                        page.wait_for_timeout(4300)
+                        states = {'reveal': page.evaluate(BASELINES)}
+                        page.wait_for_timeout(7000)
+                        states['done'] = page.evaluate(BASELINES)
+                    finally:
+                        browser.close()
+                    for state, b in states.items():
+                        with self.subTest(engine=engine, lang=lang or 'ko', size=f'{w}x{h}', state=state):
+                            self.assertLessEqual(max(b.values()) - min(b.values()), 1, b)
+
+    def test_tapping_the_name_line_focuses_the_name_field(self):
+        # the enlarged mark reaches over the name field on phones; it took the taps (SEL-1340 follow-up)
+        HIT = '''() => { const r = document.getElementById('name').getBoundingClientRect(), t = document.querySelector('.name-title').getBoundingClientRect();
+          return {pts: [[r.x + r.width / 2, r.y + r.height / 2], [r.x + 3, r.y + 3], [r.x + r.width - 3, r.y + r.height - 3],
+                        [t.x + 4, t.y + t.height / 2], [t.x + t.width - 4, t.y + t.height / 2]]}; }'''
+        for engine in ['chromium', 'webkit']:
+            for w, h in PHONE + [(1280, 800), (820, 1094)]:
+                browser = getattr(self.pw, engine).launch()
+                try:
+                    ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='ko-KR', has_touch=True,
+                                              **({'is_mobile': True} if engine == 'chromium' and w < 600 else {}))
+                    ctx.route(lambda url: 'google' in url, lambda r: r.abort())
+                    page = ctx.new_page()
+                    page.goto(f'http://127.0.0.1:{self.port}/word-card/', wait_until='load')
+                    page.wait_for_timeout(600)
+                    for x, y in page.evaluate(HIT)['pts']:
+                        page.evaluate('document.activeElement && document.activeElement.blur()')
+                        page.mouse.click(x, y)
+                        with self.subTest(engine=engine, size=f'{w}x{h}', point=(round(x), round(y))):
+                            self.assertEqual(page.evaluate('document.activeElement.id'), 'name')
+                finally:
+                    browser.close()
+
+    def test_name_field_text_is_large_enough_to_avoid_ios_focus_zoom(self):
+        # iOS Safari zooms the page when an input under 16px gets focus
+        for w, h in PHONE + [(820, 1094), (1280, 800)]:
+            browser = self.pw.webkit.launch()
+            try:
+                page = browser.new_context(viewport={'width': w, 'height': h}, locale='ko-KR').new_page()
+                page.route(lambda url: 'google' in url, lambda r: r.abort())
+                page.goto(f'http://127.0.0.1:{self.port}/word-card/', wait_until='load')
+                size = page.evaluate("parseFloat(getComputedStyle(document.getElementById('name')).fontSize)")
+            finally:
+                browser.close()
+            with self.subTest(size=f'{w}x{h}'):
+                self.assertGreaterEqual(size, 16)
 
 
 if __name__ == '__main__':

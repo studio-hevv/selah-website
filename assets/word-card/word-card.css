@@ -29,11 +29,12 @@ button, input { font: inherit; color: inherit; }
 
 .phone { flex: 1; display: flex; flex-direction: column; }
 .card-title { margin: 4px 0 0; min-height: 20px; text-align: center; font-size: 13px; color: var(--ink2); }
-.stage { position: relative; margin: 0 -20px; aspect-ratio: 360 / 380; }
+/* the mark is drawn larger than its box (scale below) and reaches over the name field; it never takes taps */
+.stage { position: relative; margin: 0 -20px; aspect-ratio: 360 / 380; pointer-events: none; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 .intro, .result { flex: 1; display: flex; flex-direction: column; }
-.name-title { margin: 8px 0 0; font-size: 20px; line-height: 1.45; font-weight: 500; letter-spacing: -.02em; text-align: center; text-wrap: balance; word-break: keep-all; }
+.name-title { cursor: text; margin: 8px 0 0; font-size: 20px; line-height: 1.45; font-weight: 500; letter-spacing: -.02em; text-align: center; text-wrap: balance; word-break: keep-all; }
 .name-title input { width: 5.2em; max-width: 100%; padding: 0 2px 1px; margin: 0 2px; border: 0; border-bottom: 1.5px solid var(--ink2); border-radius: 0; background: transparent; text-align: center; font-weight: 500; letter-spacing: -.02em; outline: none; }
 .name-title input::placeholder { color: var(--ink2); opacity: .7; font-weight: 400; }
 .name-title input:focus { border-bottom-color: var(--ink); }
@@ -51,7 +52,9 @@ button, input { font: inherit; color: inherit; }
 .btn:focus-visible, .name-title input:focus-visible, .close:focus-visible, .langs a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-.readout { position: relative; height: 30px; margin-top: var(--readout-shift, 0px); font-size: 20px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* line-height is fixed: with "normal", a span holding only Hangul (the book name) takes the taller line of the
+   fallback Korean font (Android Chrome: Roboto -> Noto Sans CJK) and its baseline drops below the numbers' span */
+.readout { position: relative; height: 30px; margin-top: var(--readout-shift, 0px); font-size: 20px; line-height: 1.2; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .readout span { position: absolute; top: 0; color: var(--ink2); transition: color .45s ease; }
 .readout span.set { color: var(--ink); }
 .readout .measure { visibility: hidden; left: 0; }
@@ -162,10 +165,18 @@ button, input { font: inherit; color: inherit; }
   .stage canvas { transform: scale(1.32); transform-origin: 50% 50%; }
 }
 
-/* phone draft (owner 2026-12-16 "모바일도 … 너무 빈 느낌은 안나는지"): bigger cross, and on the receive view the
+/* phone draft (owner 2026-12-16 "모바일도 … 너무 빈 느낌은 안나는지"): on the receive view the
    cross+title group sits in the middle of the space above the button instead of leaving a gap above the button */
 @media (max-width: 1023px) {
   .stage canvas { transform: scale(1.15); transform-origin: 50% 50%; }
+}
+/* phones: the mark at the app's phone size, min(window, 402) / 360 (iOS WordCardMetrics.compact, Android 1.12), not
+   enlarged past its box. Riley 2026-12-18 "웹에서 빛 이미지가 좀 확대되어보여 … 앱기준으로 맞춰줘" */
+@media (max-width: 599px) {
+  .stage { width: min(calc(100% + 40px), 402px); margin-left: 0; margin-right: 0; align-self: center; }
+  .stage canvas { transform: none; }
+}
+@media (max-width: 1023px) {
   .app[data-view="receive"] .intro { display: contents; }
   /* space above the cross : space below the text = 1 : 1.6 (the stage box already has room above the cross) */
   .app[data-view="receive"] .phone::before { content: ""; flex: 0.35 1 0; }
