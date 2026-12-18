@@ -162,17 +162,22 @@
   var DATA = null;
   // A stored card can be a verse that has since left the list (DATA.retired): it still opens, but
   // receiving draws from DATA.verses only.
-  function verseAt(b, c, v) {
-    var lists = [DATA.verses, DATA.retired || []];
+  // A row is [book, chapter, verse, chapters, verses, text]; a range of two or three verses has a 7th item, its
+  // end verse (its text is the verses joined). A stored card without `e` is one verse: a card received before
+  // its verse went into a range (Prov 3:5 -> 3:5-6) keeps opening as that one verse, from DATA.retired.
+  function verseAt(b, c, v, e) {
+    var lists = [DATA.verses, DATA.retired || []], end = e > v ? e : v;
     for (var l = 0; l < lists.length; l++) {
       for (var i = 0; i < lists[l].length; i++) {
         var r = lists[l][i];
-        if (r[0] === b && r[1] === c && r[2] === v) return r;
+        if (r[0] === b && r[1] === c && r[2] === v && (r[6] || r[2]) === end) return r;
       }
     }
     return null;
   }
-  function refOf(st) { return DATA.books[st.b - 1] + ' ' + st.c + ':' + st.v; }
+  // "-6" after the first verse of a range, '' for one verse (the app's WordCardPassage.rangeSuffix).
+  function rangeOf(st) { return st.e > st.v ? '-' + st.e : ''; }
+  function refOf(st) { return DATA.books[st.b - 1] + ' ' + st.c + ':' + st.v + rangeOf(st); }
   function cardTitle(name) { return name ? T.card_title_name.replace('{name}', name) : T.card_title; }
 
   // ---------- views ----------
@@ -265,7 +270,8 @@
   var REVEAL_ON = false;
 
   // ---------- reference readout (roulette) ----------
-  var rb = $('rb'), rc = $('rc'), rcol = $('rcol'), rv = $('rv'), rm = $('rm'), readoutEl = $('readout');
+  var rb = $('rb'), rc = $('rc'), rcol = $('rcol'), rv = $('rv'), re = $('re'), rm = $('rm'), readoutEl = $('readout');
+  var RANGE_IN = 0.25; // app RevealTimeline.RANGE_IN
   function spin(target, total, p) {
     var base = Math.min(total, 12), travel = target - 1, wrap = false;
     if (travel < 12) { travel += base * Math.ceil((12 - travel) / base); wrap = true; }
@@ -275,7 +281,8 @@
   function layoutReadout() {
     var cw = readoutEl.clientWidth, gap = 8;
     rm.textContent = DATA.books[S.b - 1]; var wL = rm.offsetWidth;
-    rm.textContent = S.c + ':' + S.v; var wR = rm.offsetWidth;
+    rm.textContent = S.c + ':' + S.v + rangeOf(S); var wR = rm.offsetWidth;
+    rm.textContent = String(S.v); var wV = rm.offsetWidth;
     rm.textContent = String(S.c); var wCh = rm.offsetWidth;
     rm.textContent = ':'; var wCol = rm.offsetWidth;
     // centred on phones; left-aligned in the desktop two-column layout
@@ -287,6 +294,7 @@
     rc.style.left = (ax + gap / 2) + 'px';
     rcol.style.left = (ax + gap / 2 + wCh) + 'px';
     rv.style.left = (ax + gap / 2 + wCh + wCol) + 'px';
+    re.style.left = (ax + gap / 2 + wCh + wCol + wV) + 'px';
   }
   function readout(t, t0) {
     var qb = soft(ph(t, 1.6, 2.6)), qc = soft(ph(t, 2.7, 3.5)), qv = soft(ph(t, 3.6, 4.4));
@@ -298,6 +306,9 @@
     rv.textContent = t >= 3.45 ? String(v[0]) : ''; rv.style.opacity = ((1 - 0.15 * v[1]) * easeOut(ph(t, 3.45, 3.7))).toFixed(3);
     rb.classList.toggle('set', qb >= 1); rc.classList.toggle('set', qc >= 1);
     rv.classList.toggle('set', qv >= 1); rcol.classList.toggle('set', qv >= 1);
+    // a range's end ("-6") does not spin: it comes in once the verse number is set (app RevealReference.rangeOpacity)
+    re.textContent = t >= 4.4 ? rangeOf(S) : ''; re.style.opacity = easeOut(ph(t, 4.4, 4.4 + RANGE_IN)).toFixed(3);
+    re.classList.add('set');
     var e = easeOut(ph(t, 5.0, 5.9));
     verseEl.style.opacity = e.toFixed(3);
     verseEl.style.transform = 'translateY(' + (10 * (1 - e)).toFixed(1) + 'px)';
@@ -402,9 +413,9 @@
   }
 
   function setVerse(st) {
-    var row = verseAt(st.b, st.c, st.v);
+    var row = verseAt(st.b, st.c, st.v, st.e);
     if (!row) return false;
-    S = { b: row[0], c: row[1], v: row[2], cs: row[3], vs: row[4], text: row[5], name: st.name || '' };
+    S = { b: row[0], c: row[1], v: row[2], e: row[6] || row[2], cs: row[3], vs: row[4], text: row[5], name: st.name || '' };
     return true;
   }
 
@@ -469,6 +480,7 @@
     $('nameHint').hidden = true;
     var row = DATA.verses[Math.floor(Math.random() * DATA.verses.length)]; // uniform (owner: 완전 랜덤)
     var st = { b: row[0], c: row[1], v: row[2], name: name };
+    if (row[6]) st.e = row[6];
     save(st);
     setVerse(st);
     nameEl.blur();
@@ -484,7 +496,7 @@
     resultEl.classList.remove('done'); resultEl.hidden = true; introEl.hidden = false;
     app.dataset.view = 'receive';
     $('cardTitle').textContent = '';
-    [rb, rc, rcol, rv].forEach(function (el) { el.textContent = ''; el.classList.remove('set'); });
+    [rb, rc, rcol, rv, re].forEach(function (el) { el.textContent = ''; el.classList.remove('set'); });
     verseEl.style.opacity = '0';
     nameEl.value = name; sizeName();
     fitStage();
@@ -585,10 +597,10 @@
     // reference: the roulette at the finished reference's places. Its size is the verse's ×1.2, the app card view's
     // reference:verse ratio (riley 2026-12-18 "앱처럼", SEL-1398; was 21).
     g.font = '500 18px ' + FONT; g.textAlign = 'left';
-    var book = DATA.books[S.b - 1], full = book + ' ' + S.c + ':' + S.v;
+    var book = DATA.books[S.b - 1], full = book + ' ' + S.c + ':' + S.v + rangeOf(S);
     var x0 = (W2 - g.measureText(full).width) / 2;
     var xc = x0 + g.measureText(book + ' ').width, xcol = x0 + g.measureText(book + ' ' + S.c).width,
-      xv = x0 + g.measureText(book + ' ' + S.c + ':').width;
+      xv = x0 + g.measureText(book + ' ' + S.c + ':').width, xe = x0 + g.measureText(book + ' ' + S.c + ':' + S.v).width;
     var inRef = easeOut(ph(t, 0, VIDEO.REF_IN_END));
     var qb = soft(ph(t, VIDEO.BOOK[0], VIDEO.BOOK[1])), qc = soft(ph(t, VIDEO.CHAPTER[0], VIDEO.CHAPTER[1])),
       qv = soft(ph(t, VIDEO.VERSE[0], VIDEO.VERSE[1]));
@@ -602,6 +614,7 @@
     piece(String(rc[0]), xc, inRef * cIn * (1 - 0.15 * rc[1]), qc >= 1);
     piece(':', xcol, inRef * vIn, qv >= 1);
     piece(String(rv[0]), xv, inRef * vIn * (1 - 0.15 * rv[1]), qv >= 1);
+    if (rangeOf(S)) piece(rangeOf(S), xe, inRef * easeOut(ph(t, VIDEO.VERSE[1], VIDEO.VERSE[1] + RANGE_IN)), true);
     g.globalAlpha = 1;
     // the verse rises into place
     var e = easeOut(ph(t, VIDEO.WORDS[0], VIDEO.WORDS[1]));
@@ -723,7 +736,7 @@
 
   // IndexedDB: one video, keyed by everything that changes the picture
   var IDB = 'selah-word-card', IDB_STORE = 'video';
-  function videoKey() { return [VIDEO.DESIGN, VIDEO.DURATION.toFixed(3), CFG.lang, YEAR, S.b, S.c, S.v, S.name || ''].join('|'); }
+  function videoKey() { return [VIDEO.DESIGN, VIDEO.DURATION.toFixed(3), CFG.lang, YEAR, S.b, S.c, S.v, S.e, S.name || ''].join('|'); }
   function idb() {
     return new Promise(function (resolve, reject) {
       if (!window.indexedDB) return reject(new Error('no indexedDB'));

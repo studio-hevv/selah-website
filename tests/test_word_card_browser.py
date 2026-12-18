@@ -245,6 +245,40 @@ class WordCardBrowserTests(unittest.TestCase):
                         with self.subTest(engine=engine, lang=lang or 'ko', size=f'{w}x{h}', state=state):
                             self.assertLessEqual(max(b.values()) - min(b.values()), 1, b)
 
+    def test_a_range_card_shows_its_range_and_a_stored_single_verse_stays_single(self):
+        # Prov 3:5-6 is a range in the list; Prov 3:5 alone left the list (retired) but a card stored before that
+        # ({b, c, v} without e) keeps opening as that one verse.
+        READ = '''() => ({ref: document.getElementById('refText').textContent, verse: document.getElementById('verse').textContent,
+          readout: ['rb', 'rc', 'rcol', 'rv', 're'].map(id => document.getElementById(id).textContent).join('|'),
+          boxes: ['rv', 're'].map(id => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.right]; }),
+          home: (document.getElementById('homeLabel') || {}).textContent})'''
+        browser = self.pw.chromium.launch()
+        try:
+            got = {}
+            for name, stored in [('range', '{"b":20,"c":3,"v":5,"e":6,"name":"은혜"}'), ('single', '{"b":20,"c":3,"v":5,"name":"은혜"}')]:
+                ctx = browser.new_context(viewport={'width': 390, 'height': 844}, locale='ko-KR')
+                ctx.route(lambda url: 'google' in url, lambda r: r.abort())
+                ctx.add_init_script("localStorage.setItem('selah.wordCard.lang', 'ko');"
+                                    "localStorage.setItem('selah.wordCard.2027', %r)" % stored)
+                page = ctx.new_page()
+                page.goto(f'http://127.0.0.1:{self.port}/word-card/', wait_until='load')
+                page.wait_for_function('document.getElementById("app").dataset.view === "result"')
+                page.wait_for_timeout(1500)
+                got[name] = page.evaluate(READ)
+                ctx.close()
+        finally:
+            browser.close()
+        self.assertEqual(got['range']['ref'], '잠언 3:5-6')
+        self.assertEqual(got['range']['readout'], '잠언|3|:|5|-6')
+        self.assertEqual(got['range']['verse'],
+                         '너는 마음을 다하여 여호와를 의뢰하고 네 명철을 의지하지 말라 너는 범사에 그를 인정하라 그리하면 네 길을 지도하시리라')
+        # the end stands right after the verse number
+        (v_left, v_right), (e_left, _) = got['range']['boxes']
+        self.assertLessEqual(abs(e_left - v_right), 1.5)
+        self.assertEqual(got['single']['ref'], '잠언 3:5')
+        self.assertEqual(got['single']['readout'], '잠언|3|:|5|')
+        self.assertEqual(got['single']['verse'], '너는 마음을 다하여 여호와를 의뢰하고 네 명철을 의지하지 말라')
+
     def _result_page(self, browser, size, ua, lang='', downloads=False):
         ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, user_agent=ua, locale='ko-KR',
                                   accept_downloads=downloads)
