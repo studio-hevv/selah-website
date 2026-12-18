@@ -13,6 +13,9 @@ ORIGIN = 'https://selah.studio-hevv.com'
 PREFIX = {'ko': '/', 'en': '/en/', 'es': '/es/', 'pt-BR': '/pt-br/'}
 DOCS = ['privacy', 'terms', 'support', 'delete-account']
 CONTENT = {'ko': 'ko', 'en': 'en', 'es': 'es', 'pt-BR': 'pt-br'}
+# 2027 Word Card (SEL-1340), written by tools/build_word_card.py through tools/build.py.
+WORD_CARD = {l: p + 'word-card/' for l, p in PREFIX.items()}
+WORD_CARD_DATA = ['ko', 'en', 'es', 'pt-br']
 
 
 class Page(HTMLParser):
@@ -45,7 +48,7 @@ class Page(HTMLParser):
 
 
 def all_pages():
-    pages = ['/app/', '/404.html']
+    pages = ['/app/', '/404.html', *WORD_CARD.values()]
     for prefix in PREFIX.values():
         pages.append(prefix)
         pages += [f'{prefix}{doc}/' for doc in DOCS]
@@ -126,6 +129,56 @@ class SiteTests(unittest.TestCase):
         self.assertIn('ct=share-note-image', page.attrs('a', id='ios')[0]['href'])
         self.assertIn('utm_source%3Dshare', page.attrs('a', id='android')[0]['href'])
         self.assertNotIn('/app/', (ROOT / 'sitemap.xml').read_text())
+
+    def test_word_card_pages_name_themselves_and_their_alternates(self):
+        for lang, path in WORD_CARD.items():
+            with self.subTest(path=path):
+                page = Page(path)
+                self.assertEqual(page.attrs('html')[0]['lang'], lang)
+                self.assertEqual(page.attrs('link', rel='canonical')[0]['href'], ORIGIN + path)
+                alternates = {a['hreflang']: a['href'] for a in page.attrs('link', rel='alternate')}
+                self.assertEqual(alternates, {**{l: ORIGIN + p for l, p in WORD_CARD.items()}, 'x-default': ORIGIN + '/word-card/'})
+                anchors = {a.get('href') for a in page.attrs('a')}
+                self.assertTrue(set(WORD_CARD.values()) <= anchors, 'needs crawlable language links')
+                self.assertTrue(page.attrs('meta', name='description')[0]['content'])
+
+    def test_word_card_has_its_own_preview_per_language_and_tags_both_stores(self):
+        titles = set()
+        for path in WORD_CARD.values():
+            with self.subTest(path=path):
+                page = Page(path)
+                titles.add(page.attrs('meta', property='og:title')[0]['content'])
+                self.assertEqual(page.attrs('meta', property='og:url')[0]['content'], ORIGIN + path)
+                image = page.attrs('meta', property='og:image')[0]['content']
+                self.assertTrue(image.startswith(ORIGIN + '/'))
+                self.assertTrue((ROOT / urlsplit(image).path.lstrip('/')).is_file())
+                self.assertIn('ct=wordcard-2027', page.attrs('a', id='storeIos')[0]['href'])
+                self.assertIn('utm_campaign%3Dwordcard-2027', page.attrs('a', id='storeAndroid')[0]['href'])
+                # owner 2026-12-13: the install sheet has no "how to record after installing" line
+                self.assertNotIn('howto', page.source)
+        self.assertEqual(len(titles), len(WORD_CARD))
+        self.assertNotIn('word-card', (ROOT / 'sitemap.xml').read_text())
+
+    def test_word_card_verses_are_the_same_541_in_every_language(self):
+        rows = {}
+        for name in WORD_CARD_DATA:
+            data = json.loads((ROOT / 'assets' / 'word-card' / 'data' / f'{name}.json').read_text())
+            self.assertEqual(len(data['books']), 66)
+            self.assertTrue(all(r[5].strip() and not r[5].startswith('¶') for r in data['verses']))
+            rows[name] = [tuple(r[:5]) for r in data['verses']]
+        self.assertEqual(len(rows['ko']), 541)
+        self.assertTrue(all(r == rows['ko'] for r in rows.values()))
+
+    def test_word_card_test_reset_never_renders_on_the_public_site(self):
+        js = (ROOT / 'assets' / 'word-card' / 'word-card.js').read_text()
+        pattern = re.search(r'var LOCAL_HOST = /(.+)/;', js).group(1)
+        self.assertIn('if (isLocalPreview) {', js)
+        for host in ['localhost', '127.0.0.1', '192.168.0.12', '10.0.0.5']:
+            self.assertTrue(re.fullmatch(pattern, host), host)
+        for host in ['selah.studio-hevv.com', 'studio-hevv.com', 'localhost.evil.com', '192.168.0.1.example.com']:
+            self.assertFalse(re.fullmatch(pattern, host), host)
+        for path in WORD_CARD.values():
+            self.assertNotIn('test-again', Page(path).source)
 
     def test_custom_domain_is_declared(self):
         self.assertEqual((ROOT / 'CNAME').read_text().strip(), 'selah.studio-hevv.com')

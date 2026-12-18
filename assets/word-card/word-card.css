@@ -1,0 +1,192 @@
+/* Selah 2027 Word Card web page (SEL-1340), selah.studio-hevv.com/word-card/. Colours follow the Selah app tokens:
+   background = surface, ink = primaryText, ink2 = secondary text. */
+:root {
+  --bg: #ffffff; --surface: #ffffff; --raised: #f5f5f5; --ink: #1a1a1a; --ink2: #6b6b6b; --line: #e6e6e6;
+  --scrim: rgba(0, 0, 0, .4); --well: #f5f5f5; --hint: #d93025;
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+/* follows the OS, or the site's theme switch (localStorage selah-theme -> data-theme) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #111111; --surface: #1e1e1e; --raised: #1e1e1e; --well: #111111; --ink: #f0f0f0; --ink2: #a0a0a0; --line: #2c2c2c; --hint: #ff6b5e; --scrim: rgba(0, 0, 0, .6); color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #111111; --surface: #1e1e1e; --raised: #1e1e1e; --well: #111111; --ink: #f0f0f0; --ink2: #a0a0a0; --line: #2c2c2c; --hint: #ff6b5e; --scrim: rgba(0, 0, 0, .6); color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-text-size-adjust: 100%; }
+body { min-height: 100svh; }
+/* The phone mark is drawn larger than its box (scale 1.15 below) and its light reaches past the window sides.
+   Clip it at the window edge instead of letting the page grow sideways: otherwise iOS Safari pans sideways and
+   Android Chrome zooms the whole page out to the wider layout. body is a real element (not the viewport), so the
+   clip holds on iOS too; html's clip covers the viewport. */
+html, body { overflow-x: clip; }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.app { max-width: 430px; margin: 0 auto; min-height: 100svh; display: flex; flex-direction: column; padding: 0 20px env(safe-area-inset-bottom); }
+.brand { display: flex; align-items: center; gap: 6px; height: 48px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.brand .mark { width: 14px; height: 14px; }
+
+.phone { flex: 1; display: flex; flex-direction: column; }
+.card-title { margin: 4px 0 0; min-height: 20px; text-align: center; font-size: 13px; color: var(--ink2); }
+.stage { position: relative; margin: 0 -20px; aspect-ratio: 360 / 380; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.intro, .result { flex: 1; display: flex; flex-direction: column; }
+.name-title { margin: 8px 0 0; font-size: 20px; line-height: 1.45; font-weight: 500; letter-spacing: -.02em; text-align: center; text-wrap: balance; word-break: keep-all; }
+.name-title input { width: 5.2em; max-width: 100%; padding: 0 2px 1px; margin: 0 2px; border: 0; border-bottom: 1.5px solid var(--ink2); border-radius: 0; background: transparent; text-align: center; font-weight: 500; letter-spacing: -.02em; outline: none; }
+.name-title input::placeholder { color: var(--ink2); opacity: .7; font-weight: 400; }
+.name-title input:focus { border-bottom-color: var(--ink); }
+/* owner 2026-12-17: once a name is written, the underline goes away (it shows again while editing) */
+.name-title input:not(:placeholder-shown):not(:focus) { border-bottom-color: transparent; }
+.intro-text { margin: 10px 0 0; text-align: center; font-size: 14px; line-height: 1.6; color: var(--ink2); word-break: keep-all; }
+.name-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--hint); }
+
+.bottom { margin-top: auto; padding: 28px 0 20px; display: grid; gap: 10px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 6px; height: 56px; padding: 0 16px; border: 0; border-radius: 0; cursor: pointer; text-decoration: none; font-size: 16px; font-weight: 600; letter-spacing: -.01em; -webkit-tap-highlight-color: transparent; }
+.btn.primary { background: var(--ink); color: var(--bg); }
+.btn.ghost { height: 48px; background: transparent; color: var(--ink); border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
+.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.btn:active { opacity: .85; }
+.btn:focus-visible, .name-title input:focus-visible, .close:focus-visible, .langs a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.readout { position: relative; height: 30px; margin-top: var(--readout-shift, 0px); font-size: 20px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.readout span { position: absolute; top: 0; color: var(--ink2); transition: color .45s ease; }
+.readout span.set { color: var(--ink); }
+.readout .measure { visibility: hidden; left: 0; }
+.verse { margin: 12px auto 0; max-width: 300px; text-align: center; font-size: 17px; line-height: 1.7; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+.attribution { margin: 6px 0 0; text-align: center; font-size: 10px; line-height: 1.5; color: var(--ink); opacity: .45; word-break: keep-all; overflow-wrap: anywhere; }
+.test-again { justify-self: center; margin-top: 4px; padding: 6px 10px; background: none; border: 1px dashed var(--line); color: var(--ink2); font-size: 12px; cursor: pointer; }
+.result .bottom { opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+.result.done .bottom { opacity: 1; pointer-events: auto; }
+
+.langs { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; padding: 6px 0 20px; font-size: 12px; color: var(--ink2); }
+.langs a { color: var(--ink2); text-decoration: none; padding: 4px 2px; }
+.langs a[aria-current] { color: var(--ink); font-weight: 600; }
+
+
+/* W3 sheet */
+.scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; transition: opacity .3s ease; z-index: 10; }
+.scrim.open { opacity: 1; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 430px; margin: 0 auto; max-height: 92svh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); z-index: 11; padding: 10px 24px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .38s cubic-bezier(.2, .8, .2, 1); border-radius: 16px 16px 0 0; }
+.sheet.open { transform: translateY(0); }
+.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+.app-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; }
+.app-row img { width: 52px; height: 52px; border-radius: 12px; border: 1px solid var(--line); display: block; }
+.app-row b { display: block; font-size: 15px; font-weight: 600; }
+.app-row small { display: block; font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.close { width: 36px; height: 36px; display: grid; place-items: center; background: none; border: 0; cursor: pointer; color: var(--ink2); }
+.close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.sheet h2 { margin: 22px 0 16px; font-size: 20px; line-height: 1.45; font-weight: 600; letter-spacing: -.02em; word-break: keep-all; }
+.home-preview { background: var(--well); padding: 12px 16px 16px; border: 1px solid var(--line); }
+.home-preview > small { display: block; font-size: 11px; color: var(--ink2); margin-bottom: 8px; }
+.home-card { position: relative; overflow: hidden; background: var(--surface); padding: 14px 96px 14px 14px; min-height: 120px; }
+.home-card small { display: block; font-size: 11px; color: var(--ink2); margin-bottom: 6px; }
+.home-card p { margin: 0; font-size: 13px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+.home-card canvas { position: absolute; right: 0; top: 0; height: 100%; width: 110px; }
+.sheet-intro { margin: 18px 0 10px; font-size: 14px; font-weight: 600; word-break: keep-all; }
+.features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 13px; line-height: 1.45; }
+.features li { display: contents; }
+.features b { font-weight: 600; }
+.features span { color: var(--ink2); word-break: keep-all; }
+.pc-note { margin: 18px 0 0; font-size: 14px; font-weight: 600; word-break: keep-all; }
+.pc-note:not([hidden]) + .stores { margin-top: 10px; }
+.stores { display: grid; gap: 10px; margin-top: 28px; }
+.store-qr { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.store-qr img { width: 88px; height: 88px; padding: 6px; background: #fff; border: 1px solid var(--line); flex: none; }
+.store-qr p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink2); word-break: keep-all; }
+
+/* wide windows (computers, tablets): one centred column, a little larger, as the app's wide layout
+   (reference 26, verse 20/32, width 460) */
+@media (min-width: 600px) {
+  .app { max-width: 500px; }
+  .brand { height: 64px; font-size: 15px; }
+  .card-title { font-size: 14px; }
+  .name-title { font-size: 24px; }
+  .intro-text { font-size: 15px; }
+  .readout { height: 38px; font-size: 26px; }
+  .verse { max-width: 460px; font-size: 20px; line-height: 32px; margin-top: 14px; }
+  .attribution { font-size: 11px; }
+  .sheet { max-width: 500px; bottom: auto; top: 50%; border-radius: 16px; transform: translateY(-40%); opacity: 0; transition: transform .3s ease, opacity .3s ease; }
+  .sheet.open { transform: translateY(-50%); opacity: 1; }
+  .grab { display: none; }
+}
+
+/* Save fallback: show the image so it can be long-pressed */
+.overlay { position: fixed; inset: 0; z-index: 20; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); }
+.overlay img { border: 1px solid rgba(255, 255, 255, .25); max-height: 68svh; max-width: 100%; aspect-ratio: 9 / 16; -webkit-touch-callout: default; }
+.overlay p { margin: 0; font-size: 14px; text-align: center; }
+.overlay-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 360px; }
+.overlay .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .4); height: 48px; }
+.overlay .btn.primary { background: #fff; color: #1a1a1a; height: 48px; font-size: 14px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; background: var(--ink); color: var(--bg); font-size: 13px; padding: 10px 16px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .scrim, .result .bottom, .readout span { transition: none; }
+}
+
+/* desktop (1024px and up): two columns. Left: the mark, sized to the window height, with its light.
+   Right: label, reference, verse, actions, credit. Owner 2026-12-13 "좀 더 PC 레이아웃이면 좋겠는딩". */
+@media (min-width: 1024px) {
+  .app { max-width: 1200px; padding: 0 56px; position: relative; }
+  .brand { height: 72px; }
+  .langs { position: absolute; top: 0; right: 56px; height: 72px; align-items: center; padding: 0; }
+  .phone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: "stage ." "stage title" "stage body" "stage ."; column-gap: 72px; align-content: center; padding-bottom: 48px; }
+  /* explicit width (aspect-ratio gives the height): a width:auto box whose only content is absolutely
+     positioned shrinks to 0 in some engines, which hid the canvas */
+  .stage { grid-area: stage; align-self: center; justify-self: center; margin: 0; height: auto;
+    width: min(100%, calc((100vh - 160px) * 360 / 380), 682px);
+    width: min(100%, calc((100svh - 160px) * 360 / 380), 682px); }
+  .card-title { grid-area: title; margin: 0 0 12px; text-align: left; font-size: 15px; }
+  .intro, .result { grid-area: body; align-self: start; flex: none; max-width: 520px; }
+  .name-title { margin: 0; text-align: left; font-size: 32px; line-height: 1.4; }
+  .name-title input { margin-left: 0; }
+  .intro-text { text-align: left; font-size: 17px; margin-top: 14px; }
+  .name-hint { text-align: left; }
+  .readout { height: 56px; font-size: 40px; margin-top: 0; text-align: left; }
+  .verse { margin: 18px 0 0; max-width: 520px; text-align: left; font-size: 24px; line-height: 38px; text-wrap: pretty; }
+  .bottom { margin-top: 40px; padding: 0; }
+  .attribution { text-align: left; margin-top: 14px; }
+  .sheet { max-width: 480px; }
+}
+/* draft A (owner 2026-12-16 "페이지가 심심해보인다"): window-wide faint halftone field behind the page, wider mark column */
+#bgfield { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+.app { position: relative; z-index: 1; }
+@media (min-width: 1024px) {
+  .app { z-index: 1; }
+  .phone { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .stage { width: min(100%, calc((100vh - 140px) * 360 / 380), 760px); width: min(100%, calc((100svh - 140px) * 360 / 380), 760px); }
+  .stage canvas { transform: scale(1.32); transform-origin: 50% 50%; }
+}
+
+/* phone draft (owner 2026-12-16 "모바일도 … 너무 빈 느낌은 안나는지"): bigger cross, and on the receive view the
+   cross+title group sits in the middle of the space above the button instead of leaving a gap above the button */
+@media (max-width: 1023px) {
+  .stage canvas { transform: scale(1.15); transform-origin: 50% 50%; }
+  .app[data-view="receive"] .intro { display: contents; }
+  /* space above the cross : space below the text = 1 : 1.6 (the stage box already has room above the cross) */
+  .app[data-view="receive"] .phone::before { content: ""; flex: 0.35 1 0; }
+  .app[data-view="receive"] .intro-text { flex: 1 1 0; }
+  .app[data-view="receive"] .stage { margin-top: -6%; }
+  .app[data-view="receive"] .bottom { margin-top: 0; }
+}
+
+/* owner 2026-12-17: say that the mark is drawn from the verse's book, chapter and verse */
+.result { position: relative; }
+.bridge { position: absolute; left: 0; right: 0; top: var(--bridge-top, auto); margin: 0; text-align: center; font-size: 13px; letter-spacing: -.01em; color: var(--ink2); word-break: keep-all; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+.result.revealing .bridge { opacity: 1; transition-delay: .5s; }
+.result.done .bridge { opacity: 0; transition-delay: 0s; transition-duration: .18s; }
+@media (min-width: 1024px) { .bridge { text-align: left; font-size: 15px; top: 76px; } }
+@media (prefers-reduced-motion: reduce) { .mark-note { transition: none; } }
+
+/* theme switch: dark by default (owner 2026-12-17), the viewer can switch to light */
+.theme-toggle { position: absolute; top: 0; right: 0; z-index: 2; width: 44px; height: 48px; display: grid; place-items: center; background: none; border: 0; color: var(--ink2); cursor: pointer; }
+.theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.theme-toggle .i-moon { fill: currentColor; stroke: none; }
+:root[data-theme="dark"] .theme-toggle .i-moon, :root:not([data-theme="dark"]) .theme-toggle .i-sun { display: none; }
+.theme-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
+@media (min-width: 600px) { .theme-toggle { height: 64px; } }
+@media (min-width: 1024px) { .theme-toggle { height: 72px; } }
