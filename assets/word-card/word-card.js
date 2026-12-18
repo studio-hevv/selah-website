@@ -441,7 +441,10 @@
     d.setAttribute('data-theme', next);
     // the browser bars and the area past the page edge (iOS rubber-band overscroll) follow the page's theme,
     // not the OS appearance
-    var tc = $('themeColor'); if (tc) tc.content = next === 'light' ? '#FFFFFF' : '#111111';
+    // (the head script paints the page background before the stylesheet loads, so a slow load never flashes white)
+    var bg = next === 'light' ? '#FFFFFF' : '#111111';
+    d.style.backgroundColor = bg;
+    var tc = $('themeColor'); if (tc) tc.content = bg;
     try { localStorage.setItem('selah.wordCard.theme', next); } catch (e) {}
   });
   function finish() {

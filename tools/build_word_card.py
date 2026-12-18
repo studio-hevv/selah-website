@@ -313,7 +313,7 @@ def page(lang):
   <meta name="twitter:title" content="{e(c['og_title'])}" />
   <meta name="twitter:description" content="{e(c['description'])}" />
   <meta name="twitter:image" content="{ORIGIN}/assets/og/word-card.png" />
-  <script>(function(d){{var t='dark';try{{if(localStorage.getItem('selah.wordCard.theme')==='light')t='light'}}catch(e){{}}d.setAttribute('data-theme',t);var m=document.getElementById('themeColor');if(m)m.content=t==='light'?'#FFFFFF':'#111111'}})(document.documentElement)</script>{redirect}
+  <script>(function(d){{var t='dark';try{{if(localStorage.getItem('selah.wordCard.theme')==='light')t='light'}}catch(e){{}}d.setAttribute('data-theme',t);var c=t==='light'?'#FFFFFF':'#111111';d.style.backgroundColor=c;var m=document.getElementById('themeColor');if(m)m.content=c}})(document.documentElement)</script>{redirect}
   <link rel="stylesheet" href="{assets}word-card.css?v={ASSET_VERSION}" />
 </head>
 <body>
