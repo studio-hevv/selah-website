@@ -211,6 +211,43 @@ class WordCardBrowserTests(unittest.TestCase):
                         with self.subTest(engine=engine, lang=lang or 'ko', size=f'{w}x{h}', state=state):
                             self.assertLessEqual(max(b.values()) - min(b.values()), 1, b)
 
+    def test_result_says_video_is_saved_in_the_app_and_opens_the_install_sheet(self):
+        # riley (item 135): no video save on the web; a line under [저장] points to the app and opens the install
+        # sheet, whose store buttons send store_click
+        HINT = '''() => { const h = document.getElementById('videoHint'), r = h.getBoundingClientRect();
+          const pair = document.querySelector('.pair').getBoundingClientRect(), keep = document.getElementById('keep').getBoundingClientRect();
+          return {text: h.innerText.trim(), visible: !!(r.width && r.height) && getComputedStyle(h).visibility !== 'hidden',
+                  below_save: r.top >= pair.bottom - 1, above_keep: r.bottom <= keep.top + 1,
+                  opacity: getComputedStyle(h.closest('.bottom')).opacity}; }'''
+        for engine in ['chromium', 'webkit']:
+            for lang in ['', 'en/', 'es/', 'pt-br/']:
+                for (w, h), ua in [((390, 844), IPHONE_UA), ((1280, 800), MAC_UA)]:
+                    browser = getattr(self.pw, engine).launch()
+                    try:
+                        ctx = browser.new_context(viewport={'width': w, 'height': h}, user_agent=ua, locale='ko-KR')
+                        ctx.route(lambda url: 'google' in url, lambda r: r.abort())
+                        ctx.add_init_script("localStorage.setItem('selah.wordCard.lang', %r);"
+                                            "localStorage.setItem('selah.wordCard.2027', '{\"b\":1,\"c\":1,\"v\":1,\"name\":\"은혜\"}')"
+                                            % (lang.strip('/') or 'ko'))
+                        page = ctx.new_page()
+                        page.goto(f'http://127.0.0.1:{self.port}/{lang}word-card/', wait_until='load')
+                        page.wait_for_function('document.getElementById("app").dataset.view === "result"')
+                        page.wait_for_timeout(1500)
+                        m = page.evaluate(HINT)
+                        page.click('#videoHintApp')
+                        page.wait_for_function('!document.getElementById("sheet").hidden')
+                        page.evaluate("document.getElementById('storeIos').addEventListener('click', e => e.preventDefault())")
+                        page.click('#storeIos')
+                        events = page.evaluate("dataLayer.filter(a => a[0] === 'event').map(a => [a[1], a[2] && a[2].store])")
+                    finally:
+                        browser.close()
+                    with self.subTest(engine=engine, lang=lang or 'ko', size=f'{w}x{h}'):
+                        self.assertTrue(m['visible'], m)
+                        self.assertEqual(m['opacity'], '1')
+                        self.assertTrue(m['text'])
+                        self.assertTrue(m['below_save'] and m['above_keep'], m)
+                        self.assertIn(['store_click', 'ios'], events)
+
     def test_tapping_the_name_line_focuses_the_name_field(self):
         # the enlarged mark reaches over the name field on phones; it took the taps (SEL-1340 follow-up)
         HIT = '''() => { const r = document.getElementById('name').getBoundingClientRect(), t = document.querySelector('.name-title').getBoundingClientRect();

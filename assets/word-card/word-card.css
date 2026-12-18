@@ -51,6 +51,9 @@ button, input { font: inherit; color: inherit; }
 .btn:active { opacity: .85; }
 .btn:focus-visible, .name-title input:focus-visible, .close:focus-visible, .langs a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.video-hint { margin: 0; text-align: center; font-size: 12px; line-height: 1.5; color: var(--ink2); word-break: keep-all; }
+.video-hint button { padding: 4px 0; margin: -4px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.video-hint button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* line-height is fixed: with "normal", a span holding only Hangul (the book name) takes the taller line of the
    fallback Korean font (Android Chrome: Roboto -> Noto Sans CJK) and its baseline drops below the numbers' span */
@@ -153,6 +156,7 @@ button, input { font: inherit; color: inherit; }
   .verse { margin: 18px 0 0; max-width: 520px; text-align: left; font-size: 24px; line-height: 38px; text-wrap: pretty; }
   .bottom { margin-top: 40px; padding: 0; }
   .attribution { text-align: left; margin-top: 14px; }
+  .video-hint { text-align: left; }
   .sheet { max-width: 480px; }
 }
 /* draft A (owner 2026-12-16 "페이지가 심심해보인다"): window-wide faint halftone field behind the page, wider mark column */

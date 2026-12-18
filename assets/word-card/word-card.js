@@ -695,6 +695,8 @@
     $('save').addEventListener('click', onSave);
     $('share').addEventListener('click', onShare);
     $('keep').addEventListener('click', openSheet);
+    // video save is app-only (riley, item 135): the hint opens the same install sheet, so its store buttons send store_click
+    $('videoHintApp').addEventListener('click', openSheet);
     $('sheetClose').addEventListener('click', closeSheet);
     $('scrim').addEventListener('click', closeSheet);
     $('storeIos').addEventListener('click', function () { track('store_click', { store: 'ios' }); });
