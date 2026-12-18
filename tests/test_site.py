@@ -169,6 +169,18 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(len(rows['ko']), 541)
         self.assertTrue(all(r == rows['ko'] for r in rows.values()))
 
+    def test_word_card_retired_verses_still_open_but_are_never_drawn(self):
+        # A card received before a verse left the list is stored as {b, c, v} and must keep opening.
+        retired = {}
+        for name in WORD_CARD_DATA:
+            data = json.loads((ROOT / 'assets' / 'word-card' / 'data' / f'{name}.json').read_text())
+            keys = [tuple(r[:3]) for r in data['retired']]
+            self.assertTrue(all(r[5].strip() for r in data['retired']))
+            self.assertFalse(set(keys) & {tuple(r[:3]) for r in data['verses']})
+            retired[name] = keys
+        self.assertIn((22, 2, 11), retired['ko'])  # Song 2:11, removed in 1.12.1
+        self.assertTrue(all(r == retired['ko'] for r in retired.values()))
+
     def test_word_card_test_reset_never_renders_on_the_public_site(self):
         js = (ROOT / 'assets' / 'word-card' / 'word-card.js').read_text()
         pattern = re.search(r'var LOCAL_HOST = /(.+)/;', js).group(1)
