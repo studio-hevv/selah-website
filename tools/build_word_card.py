@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261217p'
+ASSET_VERSION = '20261218a'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -292,8 +292,7 @@ def page(lang):
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#111111" id="themeColor" />
   <title>{e(c['page_title'])}</title>
   <meta name="description" content="{e(c['description'])}" />
   <link rel="canonical" href="{url(lang)}" />
@@ -314,7 +313,7 @@ def page(lang):
   <meta name="twitter:title" content="{e(c['og_title'])}" />
   <meta name="twitter:description" content="{e(c['description'])}" />
   <meta name="twitter:image" content="{ORIGIN}/assets/og/word-card.png" />
-  <script>(function(d){{var t='dark';try{{if(localStorage.getItem('selah.wordCard.theme')==='light')t='light'}}catch(e){{}}d.setAttribute('data-theme',t)}})(document.documentElement)</script>{redirect}
+  <script>(function(d){{var t='dark';try{{if(localStorage.getItem('selah.wordCard.theme')==='light')t='light'}}catch(e){{}}d.setAttribute('data-theme',t);var m=document.getElementById('themeColor');if(m)m.content=t==='light'?'#FFFFFF':'#111111'}})(document.documentElement)</script>{redirect}
   <link rel="stylesheet" href="{assets}word-card.css?v={ASSET_VERSION}" />
 </head>
 <body>

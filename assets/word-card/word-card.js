@@ -436,6 +436,9 @@
   if (themeBtn) themeBtn.addEventListener('click', function () {
     var d = document.documentElement, next = d.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     d.setAttribute('data-theme', next);
+    // the browser bars and the area past the page edge (iOS rubber-band overscroll) follow the page's theme,
+    // not the OS appearance
+    var tc = $('themeColor'); if (tc) tc.content = next === 'light' ? '#FFFFFF' : '#111111';
     try { localStorage.setItem('selah.wordCard.theme', next); } catch (e) {}
   });
   function finish() {
@@ -676,6 +679,8 @@
     nameEl.value = storedName();
     sizeName();
     nameEl.addEventListener('input', function () { sizeName(); $('nameHint').hidden = true; });
+    // the whole title line is the name field's tap target: a tap beside the short underline still starts typing
+    nameEl.parentNode.addEventListener('click', function (e) { if (e.target !== nameEl) nameEl.focus(); });
     nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); } });
     $('receive').addEventListener('click', receive);
     $('save').addEventListener('click', onSave);
