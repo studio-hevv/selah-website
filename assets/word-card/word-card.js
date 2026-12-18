@@ -688,11 +688,12 @@
   // Same file as the app's (1080×1920, 30 fps, H.264 MP4, no sound). Where the browser can't make or hand over an MP4
   // (in-app browsers such as KakaoTalk, browsers without WebCodecs or MP4 MediaRecorder) the video choice is hidden and
   // the hint points to the app instead (riley, item 135).
-  var MEDIABUNNY = '/assets/word-card/vendor/mediabunny-mp4.min.mjs?v=1.66.8';
+  var MEDIABUNNY = '/assets/word-card/vendor/mediabunny-mp4.min.mjs?v=1.66.8-canvas';
   // High first; Android Chrome's encoder often has Main/Baseline only (emulator: High false, Main true)
   var AVC = ['avc1.640028', 'avc1.4d0028', 'avc1.42002a'];
   var videoEngine = null;     // 'webcodecs' | 'recorder' | '' (none) once known
-  var videoCodec = '';
+  var videoCodecs = [];       // the H.264 profiles this browser says it can encode at 1080×1920
+  var videoCodec = '';        // the first of them that really gives frames back (pickCodec)
   var VIDEO_FILE = 'selah-word-card-' + YEAR + '.mp4';
   function probeVideo() {
     if (isInApp) return Promise.resolve('');
@@ -707,12 +708,12 @@
     if (!window.VideoEncoder || !window.VideoFrame) return Promise.resolve(recorderOk() ? 'recorder' : '');
     var i = 0;
     var next = function () {
-      if (i >= AVC.length) return recorderOk() ? 'recorder' : '';
+      if (i >= AVC.length) return recorderOk() ? 'recorder' : '';   // replaced by 'webcodecs' when a codec passed
       var codec = AVC[i++];
       return VideoEncoder.isConfigSupported({ codec: codec, width: VIDEO.WIDTH, height: VIDEO.HEIGHT, bitrate: VIDEO.BITRATE, framerate: VIDEO.FPS })
-        .then(function (r) { if (r && r.supported) { videoCodec = codec; return 'webcodecs'; } return next(); }, next);
+        .then(function (r) { if (r && r.supported) videoCodecs.push(codec); return next(); }, next);
     };
-    return next();
+    return next().then(function (engine) { return videoCodecs.length ? 'webcodecs' : engine; });
   }
   function setVideoSupport(engine) {
     videoEngine = engine;
@@ -766,45 +767,74 @@
     });
   }
   function cancelled() { var e = new Error('cancelled'); e.name = 'AbortError'; return e; }
-  // frame i shows at i / fps; frames are drawn as fast as the device can, not in real time (the app does the same)
+  // isConfigSupported can say yes to a profile whose encoder stops giving frames back. On an iOS 27.2 simulator, Main
+  // and High at 1080×1920 took four frames and then nothing until flush() (so the video never got past frame 4), while
+  // Baseline returned every frame at once. Encode eight frames with each profile, best first, without flushing, and take
+  // the first that gives frames back within 1.5 s.
+  function pickCodec() {
+    if (videoCodec) return Promise.resolve(videoCodec);
+    var c = document.createElement('canvas'); c.width = VIDEO.WIDTH; c.height = VIDEO.HEIGHT;
+    var g = c.getContext('2d'), i = 0;
+    var tryOne = function () {
+      if (i >= videoCodecs.length) return Promise.reject(new Error('no H.264 encoder answered'));
+      var codec = videoCodecs[i++], outs = 0, enc, settled = false;
+      return new Promise(function (resolve) {
+        var finish = function (ok) {
+          if (settled) return; settled = true; clearTimeout(timer);
+          try { enc.close(); } catch (e) {}
+          resolve(ok);
+        };
+        var timer = setTimeout(function () { finish(false); }, 1500);
+        try {
+          enc = new VideoEncoder({ output: function () { if (++outs >= 4) finish(true); }, error: function () { finish(false); } });
+          enc.configure({ codec: codec, width: VIDEO.WIDTH, height: VIDEO.HEIGHT, bitrate: VIDEO.BITRATE, framerate: VIDEO.FPS });
+          for (var k = 0; k < 8; k++) {
+            g.fillStyle = k % 2 ? '#111111' : '#f0f0f0'; g.fillRect(0, 0, VIDEO.WIDTH, VIDEO.HEIGHT);
+            var f = new VideoFrame(c, { timestamp: Math.round(k * 1e6 / VIDEO.FPS) });
+            enc.encode(f, { keyFrame: k === 0 }); f.close();
+          }
+        } catch (e) { finish(false); }
+      }).then(function (ok) {
+        if (ok) { videoCodec = codec; return codec; }
+        return tryOne();
+      });
+    };
+    return tryOne();
+  }
+  // frame i shows at i / fps; frames are drawn as fast as the device can, not in real time (the app does the same).
+  // Mediabunny's CanvasSource feeds the WebCodecs encoder and waits on it the way each browser needs (iOS Safari's
+  // encoder holds frames until more arrive, so a plain queue-size wait stalls there).
   function encodeWebCodecs(onProgress, isCancelled) {
-    return import(MEDIABUNNY).then(function (mb) {
-      var p = posterCanvas();
+    return Promise.all([import(MEDIABUNNY), pickCodec()]).then(function (got) {
+      var mb = got[0], p = posterCanvas();
+      // iOS Safari's encoder stops taking frames from a canvas that isn't in the document; keep it in, out of sight
+      p.c.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;pointer-events:none';
+      p.c.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(p.c);
       var output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() });
-      var source = new mb.EncodedVideoPacketSource('avc');
+      var source = new mb.CanvasSource(p.c, { codec: 'avc', fullCodecString: videoCodec, bitrate: VIDEO.BITRATE, keyFrameInterval: 1 });
       output.addVideoTrack(source, { frameRate: VIDEO.FPS });
-      var failure = null, chain = Promise.resolve();
-      var encoder = new VideoEncoder({
-        output: function (chunk, meta) {
-          var packet = mb.EncodedPacket.fromEncodedChunk(chunk);
-          chain = chain.then(function () { return source.add(packet, meta); });
-        },
-        error: function (e) { failure = e; }
-      });
-      encoder.configure({ codec: videoCodec, width: VIDEO.WIDTH, height: VIDEO.HEIGHT, bitrate: VIDEO.BITRATE, framerate: VIDEO.FPS, avc: { format: 'avc' } });
-      var us = 1e6 / VIDEO.FPS, i = 0;
+      var i = 0, dt = 1 / VIDEO.FPS;
       var step = function () {
-        if (failure) throw failure;
-        if (isCancelled()) { encoder.close(); throw cancelled(); }
-        if (i >= VIDEO.FRAMES) return encoder.flush().then(function () { return chain; });
-        // keep the encoder's queue short so memory stays flat on small phones
-        if (encoder.encodeQueueSize > 3) return new Promise(function (r) { setTimeout(r, 4); }).then(step);
-        drawPoster(p.g, i / VIDEO.FPS);
-        var frame = new VideoFrame(p.c, { timestamp: Math.round(i * us), duration: Math.round(us) });
-        encoder.encode(frame, { keyFrame: i % VIDEO.FPS === 0 });
-        frame.close();
-        i++;
-        onProgress(i / VIDEO.FRAMES);
-        // yield so the bar paints and [취소] stays responsive
-        return (i % 4 ? Promise.resolve() : new Promise(function (r) { setTimeout(r, 0); })).then(step);
+        if (isCancelled()) return output.cancel().then(function () { throw cancelled(); });
+        if (i >= VIDEO.FRAMES) return;
+        drawPoster(p.g, i * dt);
+        // an encoder that stops giving frames back would leave the bar still forever: give up after 8 s
+        var timer;
+        var stalled = new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error('encoder stalled')); }, 8000); });
+        return Promise.race([source.add(i * dt, dt), stalled]).then(function () {
+          clearTimeout(timer);
+          i++;
+          onProgress(i / VIDEO.FRAMES);
+          // yield now and then so the bar paints and [취소] stays responsive
+          return i % 6 ? step() : new Promise(function (r) { setTimeout(r, 0); }).then(step);
+        });
       };
-      return output.start().then(step).then(function () {
-        if (failure) throw failure;
-        encoder.close();
-        return output.finalize();
-      }).then(function () {
+      var cleanup = function () { p.c.remove(); };
+      return output.start().then(step).then(function () { return output.finalize(); }).then(function () {
+        cleanup();
         return new Blob([output.target.buffer], { type: 'video/mp4' });
-      });
+      }, function (e) { cleanup(); throw e; });
     });
   }
   // fallback where WebCodecs can't encode H.264: record the canvas in real time (takes the video's length)

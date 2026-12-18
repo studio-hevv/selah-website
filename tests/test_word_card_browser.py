@@ -346,6 +346,45 @@ class WordCardBrowserTests(unittest.TestCase):
         self.assertEqual((first[-1]['format'], first[-1]['cached'], first[-1]['method']), ('video', 0, 'download'))
         self.assertEqual((second[-1]['format'], second[-1]['cached']), ('video', 1))
 
+    def test_video_falls_back_to_a_profile_that_gives_frames_back(self):
+        # An iOS 27.2 simulator said yes to H.264 Main and High at 1080×1920 but gave no frame back after the fourth, so
+        # the video stopped at frame 4. Here High and Main take frames and never return any; the video must still be
+        # made, with Baseline. Needs Google Chrome (H.264 encoder); skipped without it.
+        STUB = '''(() => {
+          const Real = window.VideoEncoder;
+          window.VideoEncoder = class extends Real {
+            constructor(init) { const box = {mute: false}; super({output: (c, m) => { if (!box.mute) init.output(c, m); }, error: init.error}); this._box = box; }
+            configure(cfg) { this._box.mute = /^avc1\\.(64|4d)/.test(cfg.codec); return super.configure(cfg); }
+          };
+          window.VideoEncoder.isConfigSupported = Real.isConfigSupported.bind(Real);
+        })();'''
+        try:
+            browser = self.pw.chromium.launch(channel='chrome')
+        except Exception as e:  # pragma: no cover
+            self.skipTest(f'Google Chrome not available: {e}')
+        try:
+            ctx = browser.new_context(viewport={'width': 1280, 'height': 800}, user_agent=MAC_UA, locale='ko-KR',
+                                      accept_downloads=True)
+            ctx.route(lambda url: 'google' in url, lambda r: r.abort())
+            ctx.add_init_script(STUB)
+            ctx.add_init_script("localStorage.setItem('selah.wordCard.lang', 'ko');"
+                                "localStorage.setItem('selah.wordCard.2027', '{\"b\":19,\"c\":23,\"v\":4,\"name\":\"\"}')")
+            page = ctx.new_page()
+            page.goto(f'http://127.0.0.1:{self.port}/word-card/', wait_until='load')
+            page.wait_for_function('document.getElementById("app").dataset.view === "result"')
+            page.wait_for_function("document.getElementById('videoHint').hidden")
+            page.wait_for_timeout(800)
+            page.click('#save')
+            page.wait_for_function("!document.getElementById('chooser').hidden")
+            with page.expect_download(timeout=120000) as d:
+                page.click('#chooseVideo')
+            data = Path(d.value.path()).read_bytes()
+        finally:
+            browser.close()
+        i = data.index(b'avcC')
+        self.assertEqual(data[i + 5], 66)   # AVCProfileIndication: Baseline
+        self.assertEqual(mp4_info(data)['samples'], 401)
+
     def test_tapping_the_name_line_focuses_the_name_field(self):
         # the enlarged mark reaches over the name field on phones; it took the taps (SEL-1340 follow-up)
         HIT = '''() => { const r = document.getElementById('name').getBoundingClientRect(), t = document.querySelector('.name-title').getBoundingClientRect();
