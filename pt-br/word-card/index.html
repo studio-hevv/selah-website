@@ -29,7 +29,7 @@
   <meta name="twitter:description" content="Escreva seu nome e receba um versículo para se apegar durante 2027." />
   <meta name="twitter:image" content="https://selah.studio-hevv.com/assets/og/word-card.png" />
   <script>(function(d){var t='dark';try{if(localStorage.getItem('selah.wordCard.theme')==='light')t='light'}catch(e){}d.setAttribute('data-theme',t);var c=t==='light'?'#FFFFFF':'#111111';d.style.backgroundColor=c;var m=document.getElementById('themeColor');if(m)m.content=c})(document.documentElement)</script>
-  <link rel="stylesheet" href="/assets/word-card/word-card.css?v=20261218b" />
+  <link rel="stylesheet" href="/assets/word-card/word-card.css?v=20261218c" />
 </head>
 <body>
   <div class="app" id="app" data-view="receive">
@@ -61,7 +61,7 @@
             <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>Salvar</span></button>
             <button class="btn ghost" id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg><span>Compartilhar</span></button>
           </div>
-          <p class="video-hint" id="videoHint">Para salvar como vídeo, use o app Selah. <button type="button" id="videoHintApp">Baixar o app</button></p>
+          <p class="video-hint" id="videoHint" hidden>Para salvar como vídeo, use o app Selah. <button type="button" id="videoHintApp">Baixar o app</button></p>
           <button class="btn primary" id="keep" type="button">Guardar este versículo o ano todo</button>
           <p class="attribution" id="attribution">CC BY 4.0 — Todas as Escrituras em português citadas são da Bíblia Livre (BLIVRE), Copyright © Diego Santos, Mario Sérgio, e Marco Teles, http://sites.google.com/site/biblialivre/ - fevereiro de 2018. https://creativecommons.org/licenses/by/4.0/br/</p>
         </div>
@@ -98,6 +98,26 @@
     </div>
   </section>
 
+  <section class="sheet choose" id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooserTitle" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="chooserTitle"></h2>
+    <p class="choose-sub" id="chooserSub"></p>
+    <button class="choice" id="chooseImage" type="button"><b></b><small></small></button>
+    <button class="choice" id="chooseVideo" type="button"><b></b><small></small></button>
+    <button class="btn ghost" id="chooserCancel" type="button">Cancelar</button>
+  </section>
+
+  <div class="progress" id="videoProgress" role="dialog" aria-modal="true" aria-labelledby="videoProgressTitle" hidden>
+    <div class="progress-box">
+      <p id="videoProgressTitle">Criando o vídeo</p>
+      <div class="bar" role="progressbar" aria-labelledby="videoProgressTitle" aria-valuemin="0" aria-valuemax="100" id="videoBar"><i></i></div>
+      <div class="progress-actions">
+        <button class="btn ghost" id="videoCancel" type="button">Cancelar</button>
+        <button class="btn primary" id="videoGo" type="button" hidden></button>
+      </div>
+    </div>
+  </div>
+
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" hidden>
     <img id="overlayImg" alt="Imagem do cartão da Palavra para 2027" />
     <p>Toque e segure a imagem para salvá-la.</p>
@@ -108,7 +128,7 @@
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script id="config" type="application/json">{"lang": "pt-br", "year": "2027", "url": "https://selah.studio-hevv.com/pt-br/word-card/", "data": "/assets/word-card/data/pt-br.json?v=20261218b", "attribution": "Bíblia Livre (BLIVRE) © Diego Santos, Mario Sérgio, e Marco Teles, fevereiro de 2018 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/br/", "copy": {"page_title": "Receba seu cartão da Palavra para 2027 · Selah", "og_title": "Receba seu cartão da Palavra para 2027 · Selah", "description": "Escreva seu nome e receba um versículo para se apegar durante 2027.", "title_before": "Cartão da Palavra de ", "title_after": " para 2027", "name_placeholder": "Nome", "intro": "Receba um versículo da Palavra do Senhor para guardar no coração o ano inteiro", "receive": "Receber um versículo", "card_title_name": "Cartão da Palavra de {name} para 2027", "card_title": "Cartão da Palavra para 2027", "save": "Salvar", "share": "Compartilhar", "keep": "Guardar este versículo o ano todo", "sheet_app_name": "Selah", "sheet_app_subtitle": "Notas de Culto", "sheet_headline": ["Guarde este versículo o ano todo", "no Selah, suas notas de culto"], "sheet_home_label": "Início do Selah", "sheet_intro": "O Selah é um app de notas de culto para anotar as mensagens que você ouve.", "features": [["Cartão da Palavra", "seu versículo na tela inicial o ano todo"], ["Notas de culto", "anote cada pregação, semana após semana"], ["Passagens bíblicas", "abra ao lado das suas notas"], ["Widget de compromisso", "seu compromisso na tela inicial"]], "store_ios": "Baixe grátis na App Store", "store_android": "Baixe grátis no Google Play", "close": "Fechar", "store_qr": "Aponte a câmera do celular para o código QR para abrir a loja.", "pc_note": "Baixe o Selah no celular para guardar este versículo", "share_text": "Recebi meu Cartão da Palavra para 2027. Receba o seu sem instalar nada.", "copied": "Link copiado", "save_hint": "Toque e segure a imagem para salvá-la.", "video_hint": "Para salvar como vídeo, use o app Selah.", "video_hint_link": "Baixar o app", "download": "Baixar imagem", "name_hint": "Use de 2 a 10 caracteres no nome.", "image_alt": "Imagem do cartão da Palavra para 2027", "stage_label": "Marca do Selah", "bridge": "Desenhando uma luz única com o seu versículo", "bridge_name": "Desenhando uma luz única com o versículo para {name}", "a11y_theme": "Alternar entre modo claro e escuro"}}</script>
-  <script src="/assets/word-card/word-card.js?v=20261218b" defer></script>
+  <script id="config" type="application/json">{"lang": "pt-br", "year": "2027", "url": "https://selah.studio-hevv.com/pt-br/word-card/", "data": "/assets/word-card/data/pt-br.json?v=20261218c", "attribution": "Bíblia Livre (BLIVRE) © Diego Santos, Mario Sérgio, e Marco Teles, fevereiro de 2018 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/br/", "copy": {"page_title": "Receba seu cartão da Palavra para 2027 · Selah", "og_title": "Receba seu cartão da Palavra para 2027 · Selah", "description": "Escreva seu nome e receba um versículo para se apegar durante 2027.", "title_before": "Cartão da Palavra de ", "title_after": " para 2027", "name_placeholder": "Nome", "intro": "Receba um versículo da Palavra do Senhor para guardar no coração o ano inteiro", "receive": "Receber um versículo", "card_title_name": "Cartão da Palavra de {name} para 2027", "card_title": "Cartão da Palavra para 2027", "save": "Salvar", "share": "Compartilhar", "keep": "Guardar este versículo o ano todo", "sheet_app_name": "Selah", "sheet_app_subtitle": "Notas de Culto", "sheet_headline": ["Guarde este versículo o ano todo", "no Selah, suas notas de culto"], "sheet_home_label": "Início do Selah", "sheet_intro": "O Selah é um app de notas de culto para anotar as mensagens que você ouve.", "features": [["Cartão da Palavra", "seu versículo na tela inicial o ano todo"], ["Notas de culto", "anote cada pregação, semana após semana"], ["Passagens bíblicas", "abra ao lado das suas notas"], ["Widget de compromisso", "seu compromisso na tela inicial"]], "store_ios": "Baixe grátis na App Store", "store_android": "Baixe grátis no Google Play", "close": "Fechar", "store_qr": "Aponte a câmera do celular para o código QR para abrir a loja.", "pc_note": "Baixe o Selah no celular para guardar este versículo", "share_text": "Recebi meu Cartão da Palavra para 2027. Receba o seu sem instalar nada.", "copied": "Link copiado", "save_hint": "Toque e segure a imagem para salvá-la.", "save_image": "Salvar como imagem", "save_image_detail": "Vertical 9:16 · salva no app Fotos", "save_video": "Salvar como vídeo", "save_video_detail": "Um vídeo do momento em que você recebeu", "share_sheet_title": "Compartilhar com um amigo", "share_sheet_subtitle": "Seu amigo também pode receber a palavra dele para 2027 sem instalar nenhum app.", "share_image": "Enviar como imagem", "share_image_detail": "Envia a imagem do cartão com um link para receber uma palavra", "share_video": "Enviar como vídeo", "share_video_detail": "O vídeo com um link para receber uma palavra", "video_progress": "Criando o vídeo", "video_ready": "Seu vídeo está pronto", "saved_video": "Vídeo salvo", "save_failed": "Não foi possível salvar. Tente novamente.", "cancel": "Cancelar", "video_hint": "Para salvar como vídeo, use o app Selah.", "video_hint_link": "Baixar o app", "download": "Baixar imagem", "name_hint": "Use de 2 a 10 caracteres no nome.", "image_alt": "Imagem do cartão da Palavra para 2027", "stage_label": "Marca do Selah", "bridge": "Desenhando uma luz única com o seu versículo", "bridge_name": "Desenhando uma luz única com o versículo para {name}", "a11y_theme": "Alternar entre modo claro e escuro"}}</script>
+  <script src="/assets/word-card/word-card.js?v=20261218c" defer></script>
 </body>
 </html>
