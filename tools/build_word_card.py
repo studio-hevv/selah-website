@@ -92,6 +92,7 @@ COPY = {
         'share_text': f'{YEAR}년 말씀 카드를 받았어요. 앱 설치 없이 나만의 한 해 말씀을 받아 보세요.',
         'copied': '링크를 복사했어요',  # agent
         'save_hint': '이미지를 길게 눌러 사진에 저장하세요.',  # agent
+        'video_hint': '영상 저장은 셀라 앱에서 할 수 있어요.', 'video_hint_link': '앱 받기',  # riley (item 135): no video save on the web
         'download': '이미지 내려받기',  # agent
         'name_hint': '이름은 2~10자로 써 주세요.',  # agent
         'image_alt': f'{YEAR} 말씀 카드 이미지',  # agent
@@ -123,6 +124,7 @@ COPY = {
         'share_text': f'I got my {YEAR} Word Card. Get yours too, no app needed.',
         'copied': 'Link copied',
         'save_hint': 'Press and hold the image to save it.',
+        'video_hint': 'To save as a video, use the Selah app.', 'video_hint_link': 'Get the App',  # riley (item 135): no video save on the web
         'download': 'Download Image',
         'name_hint': 'Use 2 to 10 characters for your name.',
         'image_alt': f'{YEAR} Word Card image',
@@ -155,6 +157,7 @@ COPY = {
         'share_text': f'Recibí mi Tarjeta de la Palabra para {YEAR}. Recibe la tuya sin instalar nada.',
         'copied': 'Enlace copiado',
         'save_hint': 'Mantén presionada la imagen para guardarla.',
+        'video_hint': 'Para guardar como video, usa la app Selah.', 'video_hint_link': 'Descargar la app',  # riley (item 135): no video save on the web
         'download': 'Descargar imagen',
         'name_hint': 'Escribe un nombre de 2 a 10 caracteres.',
         'image_alt': f'Imagen de la tarjeta de la Palabra para {YEAR}',
@@ -187,6 +190,7 @@ COPY = {
         'share_text': f'Recebi meu Cartão da Palavra para {YEAR}. Receba o seu sem instalar nada.',
         'copied': 'Link copiado',
         'save_hint': 'Toque e segure a imagem para salvá-la.',
+        'video_hint': 'Para salvar como vídeo, use o app Selah.', 'video_hint_link': 'Baixar o app',  # riley (item 135): no video save on the web
         'download': 'Baixar imagem',
         'name_hint': 'Use de 2 a 10 caracteres no nome.',
         'image_alt': f'Imagem do cartão da Palavra para {YEAR}',
@@ -362,6 +366,7 @@ def page(lang):
             <button class="btn ghost" id="save" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span>{e(c['save'])}</span></button>
             <button class="btn ghost" id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5h14V12"/></svg><span>{e(c['share'])}</span></button>
           </div>
+          <p class="video-hint" id="videoHint">{e(c['video_hint'])} <button type="button" id="videoHintApp">{e(c['video_hint_link'])}</button></p>
           <button class="btn primary" id="keep" type="button">{e(c['keep'])}</button>
           {attr_html}
         </div>
