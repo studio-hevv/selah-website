@@ -9,7 +9,10 @@ Outputs (commit them):
   word-card/, en/word-card/, es/word-card/, pt-br/word-card/   one static shell per language (own OG tags)
   assets/word-card/data/<lang>.json              the 541 verses of word-card-verses.csv in that
                                                   language's default translation (same mapping as
-                                                  the app's BibleTranslation.defaultForLanguage)
+                                                  the app's BibleTranslation.defaultForLanguage),
+                                                  plus `retired`: verses that left the list after the page
+                                                  went public (tools/word-card-retired.csv). They are never
+                                                  drawn, but a card someone already received still opens.
 
 The verse list is the app's list (selah repo common/bible/word-card-verses.csv); never edit the
 JSON by hand. The store QR in the install sheet (computers) needs `uvx segno` (run with --qr; skipped otherwise and
@@ -27,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261218a'
+ASSET_VERSION = '20261218b'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -197,8 +200,18 @@ def url(lang):
     return ORIGIN + LOCALES[lang][1]
 
 
+RETIRED_CSV = ROOT / 'tools' / 'word-card-retired.csv'
+
+
 def build_data(bible_dir):
     verses = list(csv.DictReader(open(bible_dir / 'word-card-verses.csv', encoding='utf-8')))
+    # A stored card is {b, c, v}; the page reads its text from this data. Keep removed verses as
+    # lookup-only rows so cards received before the list changed keep opening.
+    retired = list(csv.DictReader(open(RETIRED_CSV, encoding='utf-8')))
+    key = lambda v: (v['osis'], int(v['chapter']), int(v['verse']))
+    overlap = {key(v) for v in verses} & {key(v) for v in retired}
+    if overlap:
+        raise SystemExit(f'{RETIRED_CSV.name}: back in the list, remove from retired: {sorted(overlap)}')
     books = list(csv.DictReader(open(bible_dir / 'books.csv', encoding='utf-8')))
     order = {b['osis']: int(b['order']) for b in books}
     # Chapter and verse counts drive the mark's arm lengths (F-word-card-mark). Take them from one
@@ -208,8 +221,8 @@ def build_data(bible_dir):
                 for osis in order}
     for lang, (_, _, _, db, col) in LOCALES.items():
         con = sqlite3.connect(bible_dir / f'bible_{db}.db')
-        rows = []
-        for v in verses:
+
+        def row(v):
             osis, ch, vs = v['osis'], int(v['chapter']), int(v['verse'])
             text = con.execute('select text from verses where book_id=? and chapter=? and verse=?',
                                (osis, ch, vs)).fetchone()
@@ -218,12 +231,15 @@ def build_data(bible_dir):
             text = text[0].strip().lstrip('¶').strip()
             vcount = krv.execute('select max(verse) from verses where book_id=? and chapter=?',
                                  (osis, ch)).fetchone()[0]
-            rows.append([order[osis], ch, vs, chapters[osis], vcount, text])
+            return [order[osis], ch, vs, chapters[osis], vcount, text]
+
+        rows = [row(v) for v in verses]
         data = {
             'lang': LOCALES[lang][0],
             'translation': db,
             'books': [b[col] for b in sorted(books, key=lambda b: int(b['order']))],
             'verses': rows,
+            'retired': [row(v) for v in retired],
         }
         path = ASSETS / 'data' / f'{lang}.json'
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -159,10 +159,15 @@
 
   // ---------- data ----------
   var DATA = null;
+  // A stored card can be a verse that has since left the list (DATA.retired): it still opens, but
+  // receiving draws from DATA.verses only.
   function verseAt(b, c, v) {
-    for (var i = 0; i < DATA.verses.length; i++) {
-      var r = DATA.verses[i];
-      if (r[0] === b && r[1] === c && r[2] === v) return r;
+    var lists = [DATA.verses, DATA.retired || []];
+    for (var l = 0; l < lists.length; l++) {
+      for (var i = 0; i < lists[l].length; i++) {
+        var r = lists[l][i];
+        if (r[0] === b && r[1] === c && r[2] === v) return r;
+      }
     }
     return null;
   }
