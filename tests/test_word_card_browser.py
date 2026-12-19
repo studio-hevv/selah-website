@@ -298,6 +298,32 @@ class WordCardBrowserTests(unittest.TestCase):
                         self.assertIn(['word_card_save', 'image'], events)
                         self.assertIn(['store_click', store], events)
 
+    def test_phone_sheet_button_names_the_app_not_the_store(self):
+        # riley 2026-12-19: on phones the one button goes to the store page, which reads "Open" when Selah is already
+        # installed, so its label must fit both (store_phone). Computers show both stores and keep the store names.
+        import json
+        LABELS = "() => ['storeIos', 'storeAndroid'].filter(id => !document.getElementById(id).hidden).map(id => document.getElementById(id).textContent.trim())"
+        browser = self.pw.chromium.launch()
+        try:
+            for lang in ['', 'en/', 'es/', 'pt-br/']:
+                html = (ROOT / (lang or '') / 'word-card' / 'index.html').read_text()
+                cfg = json.loads(html.split('<script id="config" type="application/json">', 1)[1].split('</script>', 1)[0])
+                copy = cfg['copy']
+                for size, ua, want in [((390, 844), IPHONE_UA, [copy['store_phone']]),
+                                       ((390, 844), IPHONE_UA + ' KAKAOTALK 10.8.5', [copy['store_phone']]),
+                                       ((412, 915), ANDROID_UA, [copy['store_phone']]),
+                                       ((1440, 900), MAC_UA, [copy['store_ios'], copy['store_android']])]:
+                    page = self._result_page(browser, size, ua, lang)
+                    page.click('#keep')
+                    page.wait_for_function('!document.getElementById("sheet").hidden')
+                    got = page.evaluate(LABELS)
+                    page.context.close()
+                    with self.subTest(lang=lang or 'ko', ua=ua[:40]):
+                        self.assertEqual(got, want)
+
+        finally:
+            browser.close()
+
     def test_save_video_makes_the_apps_mp4_and_reuses_it(self):
         # F-word-card-save-share "영상": [저장] → 이미지/영상. The video is 1080×1920, 30 fps, H.264 MP4 without sound, as
         # long as the app's (VIDEO.DURATION). The same name and verse saved again comes from IndexedDB, byte for byte.

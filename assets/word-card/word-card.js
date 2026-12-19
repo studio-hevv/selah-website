@@ -1000,6 +1000,9 @@
     // phones: only their store. Computers: both (owner 2026-12-17 "앱스토어뿐만 아니라 안드도"); on a Mac the App Store is
     // recommended (the same listing installs on the Mac) and Google Play sits under it as a quieter button.
     ios.hidden = isAndroid; and.hidden = isIOS;
+    // phones show one button whose store page reads "Open" when Selah is already installed, so its label names the app,
+    // not the store (riley 2026-12-19). Computers keep the store names: they show both buttons side by side.
+    if (isIOS || isAndroid) { ios.textContent = T.store_phone; and.textContent = T.store_phone; }
     and.classList.toggle('primary', !isMac); and.classList.toggle('ghost', isMac);
     $('pcNote').hidden = !otherPc; $('storeQr').hidden = !otherPc;
     lastFocus = document.activeElement;

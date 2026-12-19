@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'assets' / 'word-card'
 ORIGIN = 'https://selah.studio-hevv.com'
 BASE = '/assets/word-card/'
-ASSET_VERSION = '20261218c'
+ASSET_VERSION = '20261219a'
 YEAR = '2027'
 
 # lang -> (html lang, page path, og:locale, translation db, books.csv name column)
@@ -86,6 +86,7 @@ COPY = {
         'features': [['말씀 카드', '받은 말씀을 홈에 1년 동안'], ['예배 노트', '매주 설교를 차곡차곡 기록'],
                      ['성경 본문', '노트 옆에서 바로 펼쳐 보기'], ['다짐 위젯', '실천 다짐을 홈 화면에서']],
         'store_ios': 'App Store에서 무료로 받기', 'store_android': 'Google Play에서 무료로 받기',
+        'store_phone': '셀라 앱으로 가기',  # riley 2026-12-19: phones, the store or (installed) the app's store page with Open
         'close': '닫기',  # agent
         'store_qr': '폰 카메라로 QR을 찍으면 스토어가 열려요.',  # agent (PC sheet)
         'pc_note': '폰에서 셀라를 받아 이 말씀을 간직해요',  # owner 2026-12-13 (Windows and other computers)
@@ -126,6 +127,7 @@ COPY = {
                      ['Bible passages', 'open them right beside your notes'],
                      ['Commitment widget', 'your commitment on your home screen']],
         'store_ios': 'Get It Free on the App Store', 'store_android': 'Get It Free on Google Play',
+        'store_phone': 'Go to the Selah App',
         'close': 'Close',
         'store_qr': "Scan the QR code with your phone's camera to open the store.",
         'pc_note': 'Get Selah on your phone to keep this verse',
@@ -166,6 +168,7 @@ COPY = {
                      ['Pasajes bíblicos', 'ábrelos junto a tus notas'],
                      ['Widget de compromiso', 'tu compromiso en la pantalla de inicio']],
         'store_ios': 'Descárgala gratis en el App Store', 'store_android': 'Descárgala gratis en Google Play',
+        'store_phone': 'Ir a la app Selah',
         'close': 'Cerrar',
         'store_qr': 'Escanea el código QR con la cámara de tu celular para abrir la tienda.',
         'pc_note': 'Descarga Selah en tu celular para guardar este versículo',
@@ -206,6 +209,7 @@ COPY = {
                      ['Passagens bíblicas', 'abra ao lado das suas notas'],
                      ['Widget de compromisso', 'seu compromisso na tela inicial']],
         'store_ios': 'Baixe grátis na App Store', 'store_android': 'Baixe grátis no Google Play',
+        'store_phone': 'Ir para o app Selah',
         'close': 'Fechar',
         'store_qr': 'Aponte a câmera do celular para o código QR para abrir a loja.',
         'pc_note': 'Baixe o Selah no celular para guardar este versículo',
